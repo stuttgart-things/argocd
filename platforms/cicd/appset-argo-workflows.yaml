@@ -11,6 +11,14 @@
 #                       token, calls run with its RBAC. 'server': everyone who
 #                       reaches the route acts as the server ServiceAccount --
 #                       test clusters on a lab-internal gateway only.
+#   argo-workflows-oidc-issuer   SSO login via OIDC (ZITADEL issuer, no
+#                       trailing slash); unset = no SSO. Needs the Secret
+#                       argo-workflows-sso (client-id, client-secret) -- from
+#                       Vault with the two below, or made by hand.
+#   argo-workflows-secret-store  ClusterSecretStore for that Secret; unset =
+#                       no ExternalSecret.
+#   argo-workflows-secret-key    Vault entry under the store's mount with
+#                       client-id / client-secret.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -74,6 +82,15 @@ spec:
               name: '{{ .name }}-gateway'
               namespace: default
             authMode: '{{ default "client" (index $a "cicd-platform.stuttgart-things.com/argo-workflows-auth-mode") }}'
+            sso:
+              issuer: '{{ default "" (index $a "cicd-platform.stuttgart-things.com/argo-workflows-oidc-issuer") }}'
+            secrets:
+              clusterSecretStoreName: '{{ default "" (index $a "cicd-platform.stuttgart-things.com/argo-workflows-secret-store") }}'
+              vaultSecretName: '{{ default "" (index $a "cicd-platform.stuttgart-things.com/argo-workflows-secret-key") }}'
+            # The revision above, again: the secrets Application reads the
+            # same catalog revision the install chart comes from.
+            catalog:
+              targetRevision: HEAD
       syncPolicy:
         automated:
           prune: true

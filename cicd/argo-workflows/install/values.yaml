@@ -38,6 +38,57 @@ authMode: client
 # references in the workflow namespace, not values.
 artifactRepository: {}
 
+# SSO login via OIDC (ZITADEL, stuttgart-things/stuttgart-things#5023). Off
+# while `issuer` is empty. On: the login page offers SSO next to the token
+# login (authMode client stays as the second mode); authMode server is
+# rejected. The client is confidential -- the server exchanges the code -- and
+# its ID and secret are read from the Secret `secretName` (keys client-id,
+# client-secret), from Vault via `secrets` below or made by hand. Who may do
+# what comes from the list claim `groupsClaim`: the chart creates one
+# ServiceAccount per entry of `roles`, and the server acts as the first one
+# (highest precedence) whose group the user has.
+sso:
+  issuer: ""
+  secretName: argo-workflows-sso
+  # ZITADEL's own roles claim is a map; the zitadel-config roots add the
+  # list claim argocd_roles (Argo Workflows' client is in the argocd project).
+  groupsClaim: argocd_roles
+  scopes:
+    - openid
+    - profile
+    - email
+  # The issuer's CA: a ConfigMap in the server's namespace, mounted as
+  # SSL_CERT_FILE (replaces the system roots, so it must contain them --
+  # trust-manager's cluster-trust-bundle does). Empty = system roots.
+  caConfigMap: cluster-trust-bundle
+  caKey: trust-bundle.pem
+  # group -> ServiceAccount argo-workflows-sso-<name>, bound cluster-wide to
+  # the ClusterRole (the upstream chart's aggregated argo-workflows-*) plus
+  # read access to pods, their logs and events for the UI.
+  roles:
+    - name: admin
+      group: argocd-admin
+      clusterRole: argo-workflows-admin
+      precedence: 1
+    - name: viewer
+      group: argocd-reader
+      clusterRole: argo-workflows-view
+      precedence: 0
+
+# The SSO Secret from Vault, as a sibling Application (../secrets). On only
+# when a store is named -- a string rather than a flag, because an
+# ApplicationSet templates only strings.
+secrets:
+  clusterSecretStoreName: ""
+  # Vault KV entry with client-id / client-secret; required once a store is named.
+  vaultSecretName: ""
+
+# Where ../secrets is read from; the revision is required once a store is
+# named -- pass the revision this chart itself comes from.
+catalog:
+  repoURL: https://github.com/stuttgart-things/argocd.git
+  targetRevision: ""
+
 # Deep-merged over the computed upstream values (controller.workflowNamespaces,
 # resources, images, ...). The upstream Ingress stays off; the route is above.
 extraValues: {}

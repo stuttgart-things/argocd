@@ -80,6 +80,50 @@
       "additionalProperties": true,
       "description": "Upstream artifactRepository (s3/gcs/azure/archiveLogs); empty = none"
     },
+    "sso": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "SSO login via OIDC; off while issuer is empty",
+      "properties": {
+        "issuer": {"type": "string", "description": "OIDC issuer (ZITADEL), no trailing slash; empty = no SSO"},
+        "secretName": {"type": "string", "minLength": 1, "description": "Secret with client-id / client-secret in the server namespace"},
+        "groupsClaim": {"type": "string", "minLength": 1, "description": "List claim with the user's groups (customGroupClaimName)"},
+        "scopes": {"type": "array", "items": {"type": "string"}},
+        "caConfigMap": {"type": "string", "description": "ConfigMap with the issuer's CA, mounted as SSL_CERT_FILE; empty = system roots"},
+        "caKey": {"type": "string", "minLength": 1},
+        "roles": {
+          "type": "array",
+          "description": "group -> ServiceAccount argo-workflows-sso-<name> bound to clusterRole",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "group", "clusterRole", "precedence"],
+            "properties": {
+              "name": {"type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"},
+              "group": {"type": "string", "minLength": 1},
+              "clusterRole": {"type": "string", "minLength": 1},
+              "precedence": {"type": "integer", "minimum": 0}
+            }
+          }
+        }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clusterSecretStoreName": {"type": "string", "description": "Non-empty renders the sibling Application <name>-secrets"},
+        "vaultSecretName": {"type": "string", "description": "Vault entry with client-id / client-secret; required once a store is named"}
+      }
+    },
+    "catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repoURL": {"type": "string", "minLength": 1},
+        "targetRevision": {"type": "string", "description": "Revision ../secrets is read from; required once a store is named"}
+      }
+    },
     "extraValues": {
       "type": "object",
       "additionalProperties": true
