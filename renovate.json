@@ -5,7 +5,7 @@
   ],
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
-  "prConcurrentLimit": 10,
+  "prConcurrentLimit": 20,
   "customManagers": [
     {
       "customType": "regex",
@@ -69,13 +69,14 @@
       "groupName": "clusterbook-operator"
     },
     {
-      "description": "Auto-merge patch and digest updates once CI passes \u2014 keeps low-risk bumps from piling up",
+      "description": "Auto-merge patch and digest updates once CI passes \u2014 keeps low-risk bumps from piling up. prPriority 5: under prConcurrentLimit these go first, so the auto-merged bumps clear the queue instead of waiting behind minors and majors.",
       "matchUpdateTypes": [
         "patch",
         "digest"
       ],
       "automerge": true,
-      "automergeType": "pr"
+      "automergeType": "pr",
+      "prPriority": 5
     },
     {
       "description": "Flag major updates for manual review; never auto-merge",
