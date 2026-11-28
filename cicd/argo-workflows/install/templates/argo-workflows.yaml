@@ -15,6 +15,64 @@
           "parentRefs" (list (dict "group" "gateway.networking.k8s.io" "kind" "Gateway" "name" .Values.gateway.name "namespace" .Values.gateway.namespace))
           "hostnames" (list .Values.hostname)))
 }}
+{{- with .Values.sso }}
+{{- if .issuer }}
+{{- if eq $.Values.authMode "server" }}
+{{- fail "sso.issuer with authMode server: everyone would still act as the server ServiceAccount -- use authMode client" }}
+{{- end }}
+{{- $server := get $computed "server" }}
+{{- $_ := set $server "authModes" (list "sso" $.Values.authMode) }}
+{{- $_ := set $server "sso" (dict
+      "enabled" true
+      "issuer" .issuer
+      "clientId" (dict "name" .secretName "key" "client-id")
+      "clientSecret" (dict "name" .secretName "key" "client-secret")
+      "redirectUrl" (printf "https://%s/oauth2/callback" $.Values.hostname)
+      "scopes" .scopes
+      "customGroupClaimName" .groupsClaim
+      "rbac" (dict "enabled" true)) }}
+{{- if .caConfigMap }}
+{{- $_ := set $server "extraEnv" (list (dict "name" "SSL_CERT_FILE" "value" (printf "/etc/ssl/oidc-ca/%s" .caKey))) }}
+{{- $_ := set $server "volumes" (list (dict "name" "oidc-ca" "configMap" (dict "name" .caConfigMap))) }}
+{{- $_ := set $server "volumeMounts" (list (dict "name" "oidc-ca" "mountPath" "/etc/ssl/oidc-ca" "readOnly" true)) }}
+{{- end }}
+{{- /* SSO RBAC: one ServiceAccount per role, chosen by the rule on its
+       annotations; the server reads its token from the Secret
+       <sa>.service-account-token (no auto-created tokens since k8s 1.24). */ -}}
+{{- $ns := $.Values.destination.namespace }}
+{{- $objects := list (dict
+      "apiVersion" "rbac.authorization.k8s.io/v1"
+      "kind" "ClusterRole"
+      "metadata" (dict "name" "argo-workflows-sso-pods")
+      "rules" (list
+        (dict "apiGroups" (list "") "resources" (list "pods" "pods/log" "events") "verbs" (list "get" "list" "watch")))) }}
+{{- range .roles }}
+{{- $sa := printf "argo-workflows-sso-%s" .name }}
+{{- $objects = append $objects (dict
+      "apiVersion" "v1"
+      "kind" "ServiceAccount"
+      "metadata" (dict "name" $sa "namespace" $ns
+        "annotations" (dict
+          "workflows.argoproj.io/rbac-rule" (printf "'%s' in groups" .group)
+          "workflows.argoproj.io/rbac-rule-precedence" (toString .precedence)))) }}
+{{- $objects = append $objects (dict
+      "apiVersion" "v1"
+      "kind" "Secret"
+      "type" "kubernetes.io/service-account-token"
+      "metadata" (dict "name" (printf "%s.service-account-token" $sa) "namespace" $ns
+        "annotations" (dict "kubernetes.io/service-account.name" $sa))) }}
+{{- range $i, $role := list .clusterRole "argo-workflows-sso-pods" }}
+{{- $objects = append $objects (dict
+      "apiVersion" "rbac.authorization.k8s.io/v1"
+      "kind" "ClusterRoleBinding"
+      "metadata" (dict "name" (ternary $sa (printf "%s-pods" $sa) (eq $i 0)))
+      "roleRef" (dict "apiGroup" "rbac.authorization.k8s.io" "kind" "ClusterRole" "name" $role)
+      "subjects" (list (dict "kind" "ServiceAccount" "name" $sa "namespace" $ns))) }}
+{{- end }}
+{{- end }}
+{{- $_ := set $computed "extraObjects" $objects }}
+{{- end }}
+{{- end }}
 {{- if .Values.artifactRepository }}
 {{- $_ := set $computed "artifactRepository" .Values.artifactRepository }}
 {{- end }}
