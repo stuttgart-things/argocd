@@ -185,7 +185,7 @@ scout:
   # would keep the profile they started with. v0.12.0 adds the weekly window
   # and /analytics/messages that aiPitcher's weekly mode and activity read.
   # renovate: datasource=docker depName=ghcr.io/stuttgart-things/homerun2-scout
-  version: v0.12.0
+  version: v0.13.0
   hostname: scout.example.com
   # Option B from stuttgart-things/argocd#116 — when true, the chart patches
   # the HTTPRoute shipped inside the scout kustomize OCI (parentRef +
