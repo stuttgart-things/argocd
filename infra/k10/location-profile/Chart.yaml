@@ -1,0 +1,6 @@
+---
+apiVersion: v2
+name: k10-location-profile
+description: Kasten K10 S3 Location Profile plus an optional ExternalSecret for its credentials -- driven by values from the parent infra/k10/install
+type: application
+version: 0.1.0

@@ -1,0 +1,102 @@
+---
+# Reference back to this catalog repo -- used by the child Applications
+# (httproute, location-profile) to load their charts from git.
+catalog:
+  repoURL: https://github.com/stuttgart-things/argocd.git
+  targetRevision: HEAD
+
+# ArgoCD AppProject the rendered Applications belong to.
+project: default
+
+# Where K10 deploys. The namespace is also where the Location Profile and its
+# Secret live -- K10 only reads Profiles from its own namespace.
+destination:
+  server: https://kubernetes.default.svc
+  namespace: kasten-io
+
+# Upstream Kasten K10 chart version (https://charts.kasten.io).
+# renovate: datasource=helm depName=k10 registryUrl=https://charts.kasten.io
+chartVersion: 9.0.12
+
+# Shown in the dashboard and used in multi-cluster setups.
+clusterName: ""
+
+# Accepting the EULA here skips the dialog on first login. The chart then
+# REQUIRES company and email ("eula.company is required field if eula is
+# accepted"); the schema enforces that too.
+eula:
+  accept: false
+  company: ""
+  email: ""
+
+# Without any auth mode the dashboard is open to anyone who reaches the
+# route. Token auth (paste a ServiceAccount token) needs nothing else, so it
+# is on by default. For OIDC set this false and pass auth.oidcAuth through
+# extraValues.
+auth:
+  tokenAuth:
+    enabled: true
+
+# CA bundle for an S3 endpoint with a lab certificate. "" = system CAs only.
+# A NAMED ConfigMap that does not exist keeps the K10 pods in
+# ContainerCreating -- set it only once trust-manager publishes the bundle to
+# the namespace. The key defaults to trust-manager's target key.
+caCertConfigMap:
+  name: ""
+  key: trust-bundle.pem
+
+# Gateway API HTTPRoute for the dashboard, rendered as its own Application
+# (`<applicationName>-httproute`) pointing at infra/k10/httproute. The chart
+# itself has no Gateway API support. K10 serves everything under /k10/; the
+# route redirects / there.
+httpRoute:
+  enabled: false
+  hostname: ""
+  gateway:
+    name: cilium-gateway
+    namespace: default
+
+# S3 Location Profile -- K10's backup target -- rendered as its own
+# Application (`<applicationName>-location-profile`, sync-wave 5) pointing at
+# infra/k10/location-profile. K10 creates the Profile CRD at runtime, so the
+# child retries until K10 is up. StorageRepositories are created by K10 from
+# this Profile and are not declared here.
+locationProfile:
+  enabled: false
+  name: s3
+  bucket: ""
+  endpoint: ""
+  region: us-east-1
+  skipSSLVerify: false
+  # Secret (type secrets.kanister.io/aws) the Profile references.
+  secretName: k10-s3-secret
+  # Materialise that Secret from a (Cluster)SecretStore. Off = the Secret is
+  # provisioned out of band under `secretName`.
+  externalSecret:
+    enabled: true
+    secretStore:
+      kind: ClusterSecretStore
+      name: ""
+    # Entry NAME under the store's mount -- never a path with /data/ in it.
+    remoteKey: k10
+    accessKeyProperty: access_key
+    secretKeyProperty: secret_key
+
+# Deep-merged on top of the computed valuesObject passed to the upstream
+# chart (resources, auth.oidcAuth, global.persistence, ...).
+extraValues: {}
+
+# Sync policy applied to every rendered Application.
+syncPolicy:
+  automated:
+    prune: true
+    selfHeal: true
+  syncOptions:
+    - CreateNamespace=true
+    - ServerSideApply=true
+  retry:
+    limit: 10
+    backoff:
+      duration: 30s
+      factor: 2
+      maxDuration: 5m

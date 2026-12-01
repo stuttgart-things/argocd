@@ -1,0 +1,121 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "k10-location-profile sub-chart",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "namespace": {
+      "type": "string",
+      "minLength": 1
+    },
+    "secretName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bucket": {
+          "type": "string",
+          "minLength": 1
+        },
+        "endpoint": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        },
+        "skipSSLVerify": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "bucket",
+        "endpoint",
+        "region",
+        "skipSSLVerify"
+      ]
+    },
+    "externalSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "refreshInterval": {
+          "type": "string",
+          "minLength": 1
+        },
+        "secretStoreRef": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "SecretStore",
+                "ClusterSecretStore"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "kind"
+          ]
+        },
+        "remoteKey": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "pattern": "/data/"
+          },
+          "description": "Entry name under the store's mount, not a KV path."
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "accessKey": {
+              "type": "string",
+              "minLength": 1
+            },
+            "secretKey": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "accessKey",
+            "secretKey"
+          ]
+        }
+      },
+      "required": [
+        "enabled",
+        "refreshInterval",
+        "secretStoreRef",
+        "remoteKey",
+        "properties"
+      ]
+    }
+  },
+  "required": [
+    "namespace",
+    "secretName",
+    "profile",
+    "externalSecret"
+  ]
+}

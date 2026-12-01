@@ -1,0 +1,28 @@
+---
+# K10's namespace. K10 only reads Profiles from there.
+namespace: kasten-io
+
+# Secret (type secrets.kanister.io/aws, keys aws_access_key_id /
+# aws_secret_access_key) the Profile references.
+secretName: k10-s3-secret
+
+profile:
+  name: s3
+  # Bucket name. Must exist; K10 does not create it.
+  bucket: example-k10
+  endpoint: https://minio.example.com
+  region: us-east-1
+  skipSSLVerify: false
+
+externalSecret:
+  enabled: true
+  refreshInterval: 1h
+  secretStoreRef:
+    name: vault-cluster
+    kind: ClusterSecretStore
+  # Entry NAME under the store's mount -- not a path. The store composes
+  # <mount>/data/<entry> itself.
+  remoteKey: k10
+  properties:
+    accessKey: access_key
+    secretKey: secret_key
