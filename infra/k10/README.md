@@ -55,8 +55,16 @@ spec:
     syncOptions: [CreateNamespace=true, ServerSideApply=true]
 ```
 
-Dashboard: `https://<hostname>/k10/`. With the default token auth, log in with a
-ServiceAccount token (`kubectl -n kasten-io create token k10-k10 --duration=24h`).
+Dashboard: `https://<hostname>/k10/`. With the default token auth, log in with
+the token of a ServiceAccount bound to K10's roles. The chart (9.x) creates none
+for people -- `k10-k10` from older Kasten docs does not exist:
+
+```bash
+kubectl -n kasten-io create serviceaccount k10-dashboard
+kubectl create clusterrolebinding k10-dashboard-admin --clusterrole=k10-admin --serviceaccount=kasten-io:k10-dashboard
+kubectl -n kasten-io create rolebinding k10-dashboard-ns-admin --role=k10-ns-admin --serviceaccount=kasten-io:k10-dashboard
+kubectl -n kasten-io create token k10-dashboard --duration=24h
+```
 
 ### install values reference
 
