@@ -1,0 +1,18 @@
+---
+# Namespace K10 runs in -- the route has to sit next to the gateway Service.
+namespace: kasten-io
+
+hostname: k10.example.com
+
+gateway:
+  name: cilium-gateway
+  namespace: default
+
+# K10 serves the dashboard under /<helm release name>/. The install chart
+# fixes the release name to k10.
+pathPrefix: /k10
+
+# K10's own gateway Service (port 80 -> 8000), not the Gateway API Gateway.
+backend:
+  name: gateway
+  port: 80

@@ -1,0 +1,38 @@
+{{- /*
+  The Profile CRD (config.kio.kasten.io) is not part of the K10 chart -- K10
+  creates it at runtime. SkipDryRunOnMissingResource lets the first sync get
+  past the missing kind; the Application's retry applies it once K10 is up.
+
+  StorageRepositories are not declared: K10 creates them from this Profile on
+  the first backup and offers no create API.
+
+  K10 validates the Profile asynchronously (status.validation). A synced,
+  healthy Application does NOT mean the bucket is reachable:
+    kubectl get profiles.config.kio.kasten.io -n <namespace>
+*/}}
+{{- $p := .Values.profile }}
+---
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Profile
+metadata:
+  name: {{ $p.name | quote }}
+  namespace: {{ .Values.namespace | quote }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  type: Location
+  locationSpec:
+    type: ObjectStore
+    credential:
+      secretType: AwsAccessKey
+      secret:
+        apiVersion: v1
+        kind: Secret
+        name: {{ .Values.secretName | quote }}
+        namespace: {{ .Values.namespace | quote }}
+    objectStore:
+      objectStoreType: S3
+      name: {{ $p.bucket | quote }}
+      endpoint: {{ $p.endpoint | quote }}
+      region: {{ $p.region | quote }}
+      skipSSLVerify: {{ $p.skipSSLVerify }}

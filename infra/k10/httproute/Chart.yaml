@@ -1,0 +1,6 @@
+---
+apiVersion: v2
+name: k10-httproute
+description: Gateway API HTTPRoute for the Kasten K10 dashboard (served under /k10/) -- driven by values from the parent infra/k10/install
+type: application
+version: 0.1.0

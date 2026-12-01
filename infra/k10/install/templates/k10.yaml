@@ -1,0 +1,30 @@
+{{- $computed := dict
+    "clusterName" .Values.clusterName
+    "eula" (dict "accept" .Values.eula.accept "company" .Values.eula.company "email" .Values.eula.email)
+    "ingress" (dict "create" false)
+    "route" (dict "enabled" false)
+    "auth" (dict "tokenAuth" (dict "enabled" .Values.auth.tokenAuth.enabled))
+    "cacertconfigmap" (dict "name" .Values.caCertConfigMap.name "key" .Values.caCertConfigMap.key) }}
+{{- $merged := mergeOverwrite $computed (deepCopy (.Values.extraValues | default dict)) }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ include "k10.appName" . | quote }}
+  namespace: argocd
+spec:
+  project: {{ .Values.project | quote }}
+  source:
+    repoURL: https://charts.kasten.io
+    chart: k10
+    targetRevision: {{ .Values.chartVersion | quote }}
+    helm:
+      # Also K10's URL prefix (/k10/) -- the httproute child routes that path.
+      releaseName: k10
+      valuesObject:
+        {{- toYaml $merged | nindent 8 }}
+  destination:
+    server: {{ .Values.destination.server | quote }}
+    namespace: {{ .Values.destination.namespace | quote }}
+  syncPolicy:
+    {{- toYaml .Values.syncPolicy | nindent 4 }}

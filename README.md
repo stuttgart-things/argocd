@@ -21,7 +21,7 @@ Every catalog entry is a self-contained Kustomize base producing one or more `Ap
 Version columns show what the child `Application` currently pins. `—` in the Version column means the sub-entry ships plain manifests (no upstream chart). Each row links to its per-entry README.
 
 <details>
-<summary><b><code>infra/</code> — platform infrastructure</b> (9 entries)</summary>
+<summary><b><code>infra/</code> — platform infrastructure</b> (10 entries)</summary>
 
 | Entry | Sub-entries | Version | Purpose |
 |---|---|---|---|
@@ -29,6 +29,7 @@ Version columns show what the child `Application` currently pins. `—` in the V
 | [`cilium`](./infra/cilium/) | `chart` / `lb` / `gateway` | `1.18.5` + — + — | CNI with kube-proxy replacement, L2 LoadBalancer IP pool, Gateway API `Gateway` |
 | [`cloudnative-pg`](./infra/cloudnative-pg/) | `install` / `cluster` | `0.29.0` + `0.8.1` | CloudNativePG operator + a PostgreSQL `Cluster` CR (official `cnpg/cluster` chart) |
 | [`external-secrets`](./infra/external-secrets/) | `install` / `cluster-secret-store-vault` | `2.4.1` + — | External Secrets Operator (ESO) + a templated `ClusterSecretStore` for Vault (k8s-auth, KV v2). Cluster overlays consume `cluster-secret-store-vault` per `(cluster, KV path)` pair |
+| [`k10`](./infra/k10/) | `install` / `httproute` / `location-profile` | `9.0.12` + — + — | Veeam Kasten K10 backup/restore, Gateway API `HTTPRoute` for the dashboard, S3 Location Profile (+ ExternalSecret); StorageRepositories are created by K10 from the Profile |
 | [`kyverno`](./infra/kyverno/) | `install` | `3.8.0` | Kyverno admission controller (policy engine) — `ClusterPolicy` / `Policy` / `PolicyException` CRDs. Controller only; policies are cluster-specific |
 | [`longhorn`](./infra/longhorn/) | `install` | `1.11.2` | Longhorn distributed block storage; GitOps-friendly defaults (`preUpgradeChecker.jobEnabled: false`, `defaultClassReplicaCount: 1` for single-node-safe install) |
 | [`nfs-csi`](./infra/nfs-csi/) | `chart` / `storageclasses` | `v4.13.1` + — | kubernetes-csi NFS driver + opinionated `StorageClass` set |

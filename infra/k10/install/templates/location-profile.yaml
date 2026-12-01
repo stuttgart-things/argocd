@@ -1,0 +1,42 @@
+{{- if .Values.locationProfile.enabled }}
+{{- $lp := .Values.locationProfile }}
+{{- $es := $lp.externalSecret }}
+{{- $values := dict
+      "namespace" .Values.destination.namespace
+      "secretName" $lp.secretName
+      "profile" (dict
+          "name" $lp.name
+          "bucket" (required "locationProfile.bucket is required when locationProfile.enabled" $lp.bucket)
+          "endpoint" (required "locationProfile.endpoint is required when locationProfile.enabled" $lp.endpoint)
+          "region" $lp.region
+          "skipSSLVerify" $lp.skipSSLVerify)
+      "externalSecret" (dict
+          "enabled" $es.enabled
+          "secretStoreRef" (dict "name" $es.secretStore.name "kind" $es.secretStore.kind)
+          "remoteKey" $es.remoteKey
+          "properties" (dict "accessKey" $es.accessKeyProperty "secretKey" $es.secretKeyProperty)) }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ printf "%s-location-profile" (include "k10.appName" .) | quote }}
+  namespace: argocd
+  annotations:
+    # After k10: the Profile CRD only exists once K10 has started.
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  project: {{ .Values.project | quote }}
+  source:
+    repoURL: {{ .Values.catalog.repoURL | quote }}
+    targetRevision: {{ .Values.catalog.targetRevision | quote }}
+    path: infra/k10/location-profile
+    helm:
+      releaseName: k10-location-profile
+      valuesObject:
+        {{- toYaml $values | nindent 8 }}
+  destination:
+    server: {{ .Values.destination.server | quote }}
+    namespace: {{ .Values.destination.namespace | quote }}
+  syncPolicy:
+    {{- toYaml .Values.syncPolicy | nindent 4 }}
+{{- end }}

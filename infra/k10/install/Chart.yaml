@@ -1,0 +1,7 @@
+---
+apiVersion: v2
+name: k10-install
+description: App-of-apps chart packaging the Veeam Kasten K10 Helm chart, with an optional Gateway API HTTPRoute and an optional S3 Location Profile as child Applications
+type: application
+version: 0.1.0
+appVersion: "9.0.12"
