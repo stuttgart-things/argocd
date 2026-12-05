@@ -1,0 +1,74 @@
+{{- /* Sibling Applications, deployed to the same cluster as Argo CD itself:
+
+       secrets  ../secrets -- argocd-secret and the OIDC Secret from Vault. ON
+                ONLY WHEN A STORE IS NAMED (a string, not a flag: an
+                ApplicationSet can template only strings). Wave -10: argocd-server
+                reads argocd-secret at start.
+       root     ../root -- the local Argo CD's root Application, created IN the
+                cluster's argocd namespace, so the local Argo CD (not this one)
+                runs what it points at. Wave 10: needs the Application CRD that
+                the install brings. */ -}}
+{{- $defaultName := printf "argo-cd-%s" (sha1sum .Values.destination.server | trunc 8) }}
+{{- $appName := .Values.applicationName | default $defaultName }}
+{{- with .Values.secrets }}
+{{- if .clusterSecretStoreName }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ printf "%s-secrets" $appName | quote }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: {{ $.Values.project | quote }}
+  source:
+    repoURL: {{ $.Values.catalog.repoURL | quote }}
+    targetRevision: {{ required "catalog.targetRevision: the tag this chart is rendered from, so the Secrets and the install move together" $.Values.catalog.targetRevision | quote }}
+    path: cicd/argo-cd/secrets
+    helm:
+      releaseName: argocd-secrets
+      valuesObject:
+        namespace: {{ $.Values.destination.namespace | quote }}
+        clusterSecretStoreName: {{ .clusterSecretStoreName | quote }}
+        serverVaultSecretName: {{ .serverVaultSecretName | quote }}
+        oidcVaultSecretName: {{ .oidcVaultSecretName | quote }}
+        oidcSecretName: {{ $.Values.oidc.secretName | quote }}
+  destination:
+    server: {{ $.Values.destination.server | quote }}
+    namespace: {{ $.Values.destination.namespace | quote }}
+  syncPolicy:
+    {{- toYaml $.Values.syncPolicy | nindent 4 }}
+{{- end }}
+{{- end }}
+{{- with .Values.root }}
+{{- if .path }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ printf "%s-root" $appName | quote }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  project: {{ $.Values.project | quote }}
+  source:
+    repoURL: {{ $.Values.catalog.repoURL | quote }}
+    targetRevision: {{ required "catalog.targetRevision: the tag this chart is rendered from" $.Values.catalog.targetRevision | quote }}
+    path: cicd/argo-cd/root
+    helm:
+      releaseName: argocd-root
+      valuesObject:
+        name: {{ .name | quote }}
+        namespace: {{ $.Values.destination.namespace | quote }}
+        repoURL: {{ required "root.repoURL: the repo the local Argo CD's root Application reads" .repoURL | quote }}
+        targetRevision: {{ .targetRevision | quote }}
+        path: {{ .path | quote }}
+  destination:
+    server: {{ $.Values.destination.server | quote }}
+    namespace: {{ $.Values.destination.namespace | quote }}
+  syncPolicy:
+    {{- toYaml $.Values.syncPolicy | nindent 4 }}
+{{- end }}
+{{- end }}

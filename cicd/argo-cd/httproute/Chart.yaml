@@ -1,0 +1,7 @@
+---
+apiVersion: v2
+name: argo-cd-httproute
+description: Renders one or more Gateway API HTTPRoutes for the Argo CD server
+type: application
+version: 0.1.0
+appVersion: "v3.6.4"

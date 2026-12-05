@@ -1,0 +1,60 @@
+{{- $cm := dict
+    "url" (printf "https://%s" .Values.hostname)
+    "admin.enabled" (ternary "true" "false" .Values.adminEnabled) }}
+{{- if .Values.installationID }}
+  {{- $_ := set $cm "installationID" .Values.installationID }}
+{{- end }}
+{{- $computed := dict
+    "global"  (dict "domain" .Values.hostname)
+    "dex"     (dict "enabled" false)
+    "notifications" (dict "enabled" false)
+    "configs" (dict
+        "params" (dict "server.insecure" true)
+        "cm" $cm
+        "secret" (dict "createSecret" (not (and .Values.secrets.clusterSecretStoreName .Values.secrets.serverVaultSecretName)))) }}
+{{- /* TLS terminates at the Gateway (../httproute), hence server.insecure.
+       argocd-secret: from Vault (../secrets) only when BOTH a store and the
+       entry are named -- otherwise the upstream chart creates it, so a half
+       configuration never leaves Argo CD without one. */}}
+{{- $oidc := .Values.oidc | default dict }}
+{{- if $oidc.issuer }}
+  {{- $sec := $oidc.secretName }}
+  {{- $_ := set $cm "oidc.config" (printf "name: %s\nissuer: %s\nclientID: $%s:clientID\nclientSecret: $%s:clientSecret\nrequestedScopes: [\"openid\", \"profile\", \"email\"]\n" $oidc.name (trimSuffix "/" $oidc.issuer) $sec $sec) }}
+  {{- $_ := set $computed.configs "rbac" (dict
+        "scopes" (printf "[%s]" $oidc.rolesClaim)
+        "policy.default" ""
+        "policy.csv" (printf "g, %s, role:admin\ng, %s, role:readonly\n" $oidc.adminRole $oidc.readonlyRole)) }}
+  {{- if $oidc.caConfigMap }}
+    {{- $_ := set $computed "server" (dict
+          "env" (list (dict "name" "SSL_CERT_FILE" "value" (printf "/etc/ssl/oidc-ca/%s" $oidc.caKey)))
+          "volumes" (list (dict "name" "oidc-ca" "configMap" (dict "name" $oidc.caConfigMap)))
+          "volumeMounts" (list (dict "name" "oidc-ca" "mountPath" "/etc/ssl/oidc-ca" "readOnly" true))) }}
+  {{- end }}
+{{- end }}
+{{- $extra := .Values.extraValues | default dict }}
+{{- $merged := mergeOverwrite $computed (deepCopy $extra) }}
+{{- $defaultName := printf "argo-cd-%s" (sha1sum .Values.destination.server | trunc 8) }}
+{{- $appName := .Values.applicationName | default $defaultName }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ $appName | quote }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: {{ .Values.project | quote }}
+  source:
+    repoURL: ghcr.io/argoproj/argo-helm
+    chart: argo-cd
+    targetRevision: {{ .Values.chartVersion | quote }}
+    helm:
+      releaseName: argocd
+      valuesObject:
+        {{- toYaml $merged | nindent 8 }}
+  destination:
+    server: {{ .Values.destination.server | quote }}
+    namespace: {{ .Values.destination.namespace | quote }}
+  syncPolicy:
+    {{- toYaml .Values.syncPolicy | nindent 4 }}

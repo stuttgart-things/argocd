@@ -1,0 +1,97 @@
+---
+# Argo CD AppProject (in the CENTRAL Argo CD) the rendered Applications belong to.
+project: default
+
+# Where the rendered Applications deploy: the cluster that gets its own Argo CD.
+destination:
+  server: https://kubernetes.default.svc
+  namespace: argocd
+
+# Upstream argo-helm argo-cd OCI chart version. Same pin as flux's argo-cd
+# component (cicd/platform/components/argo-cd), so both install paths run one
+# Argo CD.
+# renovate: datasource=docker depName=ghcr.io/argoproj/argo-helm/argo-cd
+chartVersion: "10.20.4"
+
+# External hostname of the Argo CD server. Must match the httproute/ hostname
+# and the ZITADEL client's redirect URI (https://<hostname>/auth/callback).
+hostname: argocd.example.com
+
+# argocd-cm installationID: tells this Argo CD's tracking annotations apart
+# from the central Argo CD's, which manages resources on the same cluster
+# (this install, the platform). Set it whenever a second Argo CD sees the
+# cluster. Empty = unset.
+installationID: ""
+
+# The local `admin` account. Off where OIDC is the login: break-glass is
+# kubectl with the cluster's kubeconfig. Without OIDC and with this false,
+# nobody can log in to the UI.
+adminEnabled: true
+
+# Login via OIDC (ZITADEL), as flux's argo-cd-oidc component. A CONFIDENTIAL
+# client: client ID and secret come from the Secret named below (rendered by
+# ../secrets from Vault), referenced as $<secretName>:clientID / :clientSecret --
+# Argo CD resolves such references in the whole oidc.config, so neither lands
+# in git.
+oidc:
+  # e.g. https://zitadel.infra.example, no trailing slash. Empty = off.
+  issuer: ""
+  name: Zitadel
+  # Secret in the argocd namespace with keys clientID and clientSecret. Must
+  # carry app.kubernetes.io/part-of: argocd (../secrets sets it).
+  secretName: argocd-oidc-zitadel
+  # ID token claim the RBAC reads: a LIST of role keys (ZITADEL action on the
+  # argocd project, as for every Argo CD and Kargo in the fleet).
+  rolesClaim: argocd_roles
+  adminRole: argocd-admin
+  readonlyRole: argocd-reader
+  # CA bundle for the issuer: argocd-server makes the OIDC calls with Go's
+  # system pool, which SSL_CERT_FILE points at this ConfigMap's key. The
+  # fleet's trust bundle carries the public roots too. Empty = system roots.
+  caConfigMap: cluster-trust-bundle
+  caKey: trust-bundle.pem
+
+# argocd-secret and the OIDC Secret from Vault through External Secrets
+# (../secrets), rendered as a sibling Application. OFF while
+# clusterSecretStoreName is empty -- then the upstream chart creates
+# argocd-secret itself and the OIDC Secret is yours to provide. Strings, not
+# `enabled` flags: an ApplicationSet can template only strings into values.
+secrets:
+  clusterSecretStoreName: ""
+  # Vault KV entry with `serverSecretKey` (AppSecretProfile `argocd`). Set =
+  # argocd-secret comes from Vault and survives a reinstall, so sessions do too.
+  serverVaultSecretName: ""
+  # Vault KV entry with `client_id` and `client_secret` (ZitadelOidcClient).
+  oidcVaultSecretName: ""
+
+# The local Argo CD's root Application: everything this Argo CD runs comes from
+# here, through git. Empty path = no root Application.
+root:
+  name: root
+  repoURL: ""
+  targetRevision: main
+  path: ""
+
+# Where ../secrets and ../root are read from. targetRevision is required once
+# either is on: the tag this chart itself is rendered from.
+catalog:
+  repoURL: https://github.com/stuttgart-things/argocd.git
+  targetRevision: ""
+
+# Deep-merged on top of the computed valuesObject passed to the upstream chart.
+extraValues: {}
+
+# Sync policy applied to the rendered Applications.
+syncPolicy:
+  automated:
+    prune: true
+    selfHeal: true
+  syncOptions:
+    - CreateNamespace=true
+    - ServerSideApply=true
+  retry:
+    limit: 5
+    backoff:
+      duration: 10s
+      factor: 2
+      maxDuration: 3m

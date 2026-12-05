@@ -1,0 +1,7 @@
+---
+apiVersion: v2
+name: argo-cd-install
+description: App-of-apps chart packaging the upstream argo-helm argo-cd chart, for a cluster's OWN Argo CD next to the central one (OIDC via ZITADEL, argocd-secret from Vault, optional root Application)
+type: application
+version: 0.1.0
+appVersion: "v3.6.4"
