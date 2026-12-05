@@ -68,7 +68,10 @@ spec:
   destination:
     server: {{ $.Values.destination.server | quote }}
     namespace: {{ $.Values.destination.namespace | quote }}
+  # Retried until the target's Argo CD is up: the Application CRD comes with
+  # the install app, and 5 retries (default syncPolicy) ran out before it on
+  # apps-dev (#5364). Auto-sync does not retry a failed revision by itself.
   syncPolicy:
-    {{- toYaml $.Values.syncPolicy | nindent 4 }}
+    {{- toYaml (mergeOverwrite (deepCopy $.Values.syncPolicy) (dict "retry" (dict "limit" -1 "backoff" (dict "duration" "10s" "factor" 2 "maxDuration" "3m")))) | nindent 4 }}
 {{- end }}
 {{- end }}
