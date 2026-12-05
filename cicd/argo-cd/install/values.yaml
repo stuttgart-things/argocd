@@ -63,6 +63,12 @@ secrets:
   serverVaultSecretName: ""
   # Vault KV entry with `client_id` and `client_secret` (ZitadelOidcClient).
   oidcVaultSecretName: ""
+  # Shared Vault entry with `gitToken` (read-only GitHub PAT) and its store ->
+  # repo-creds for repoCredsUrl. Empty = the local Argo CD reads public repos
+  # only.
+  repoCredsSecretStoreName: ""
+  repoCredsVaultSecretName: ""
+  repoCredsUrl: https://github.com/stuttgart-things
 
 # The local Argo CD's root Application: everything this Argo CD runs comes from
 # here, through git. Empty path = no root Application.

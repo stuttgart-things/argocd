@@ -34,6 +34,9 @@ spec:
         serverVaultSecretName: {{ .serverVaultSecretName | quote }}
         oidcVaultSecretName: {{ .oidcVaultSecretName | quote }}
         oidcSecretName: {{ $.Values.oidc.secretName | quote }}
+        repoCredsSecretStoreName: {{ .repoCredsSecretStoreName | default "" | quote }}
+        repoCredsVaultSecretName: {{ .repoCredsVaultSecretName | default "" | quote }}
+        repoCredsUrl: {{ .repoCredsUrl | default "https://github.com/stuttgart-things" | quote }}
   destination:
     server: {{ $.Values.destination.server | quote }}
     namespace: {{ $.Values.destination.namespace | quote }}

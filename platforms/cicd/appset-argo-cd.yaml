@@ -84,6 +84,10 @@ spec:
               clusterSecretStoreName: '{{ if and $gate $key }}{{ index $a "cicd-platform.stuttgart-things.com/argocd-secret-store" | default "" }}{{ end }}'
               serverVaultSecretName: '{{ if $gate }}{{ $key }}{{ end }}'
               oidcVaultSecretName: '{{ if and $gate $key $issuer }}{{ $key }}-oidc{{ end }}'
+              # Shared argocd-git (AppSecretProfile argocd, key gitToken): the
+              # GitHub read token for the root repo, hand-seeded once per lab.
+              repoCredsSecretStoreName: '{{ if $gate }}{{ index $a "cicd-platform.stuttgart-things.com/shared-argocd-git-secret-store" | default "" }}{{ end }}'
+              repoCredsVaultSecretName: '{{ if $gate }}{{ index $a "cicd-platform.stuttgart-things.com/shared-argocd-git-secret-key" | default "" }}{{ end }}'
             root:
               repoURL: '{{ index $a "cicd-platform.stuttgart-things.com/argocd-root-repo" | default "https://github.com/stuttgart-things/stuttgart-things.git" }}'
               path: '{{ index $a "cicd-platform.stuttgart-things.com/argocd-root-path" | default "" }}'

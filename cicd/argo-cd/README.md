@@ -16,7 +16,7 @@ On Flux clusters the same Argo CD comes from flux `cicd/platform/components/argo
 cicd/argo-cd/
 ├── install/    app-of-apps — Application "argo-cd" (argo-helm OCI chart, wave 0),
 │               plus the siblings below
-├── secrets/    argocd-secret + OIDC Secret from Vault via ESO; rendered BY install (wave -10)
+├── secrets/    argocd-secret, OIDC Secret, repo-creds from Vault via ESO; rendered BY install (wave -10)
 ├── root/       the local Argo CD's root Application, created in the cluster's
 │               argocd namespace; rendered BY install (wave 10)
 ├── httproute/  plain Helm chart — Gateway API HTTPRoute to argocd-server:80
@@ -47,6 +47,7 @@ Consumers: `platforms/cicd/appset-argo-cd.yaml` and
 | `secrets.clusterSecretStoreName` | `""` | ClusterSecretStore; empty = no `secrets` sibling |
 | `secrets.serverVaultSecretName` | `""` | Vault entry with `serverSecretKey` → `argocd-secret` (`server.secretkey`); set together with a store, the upstream chart no longer creates `argocd-secret` |
 | `secrets.oidcVaultSecretName` | `""` | Vault entry with `client_id`, `client_secret` (ZitadelOidcClient) → `oidc.secretName` |
+| `secrets.repoCredsSecretStoreName`, `secrets.repoCredsVaultSecretName` | `""` | shared Vault entry with `gitToken` (read-only GitHub PAT) → repo-creds `repo-creds-github` for `secrets.repoCredsUrl` (default `https://github.com/stuttgart-things`); both empty = public repos only |
 | `root.name` | `root` | root Application in the local Argo CD |
 | `root.repoURL` / `.targetRevision` / `.path` | `""` / `main` / `""` | what the local Argo CD runs (directory, recursive); empty path = no root |
 | `catalog.repoURL` / `.targetRevision` | this repo / `""` | where `secrets/` and `root/` are read from; required once either is on |
@@ -60,5 +61,6 @@ Notifications and Dex are off; the ApplicationSet controller stays on.
 | Annotation (`cicd-platform.stuttgart-things.com/…`) | From | Effect |
 |---|---|---|
 | `argocd-secret-store`, `argocd-secret-key` | derived by the ClusterStack (AppSecretProfile `argocd`, mount `cicd`) | `secrets` sibling, behind the gate label `cicd-platform.stuttgart-things.com/secrets-config` |
+| `shared-argocd-git-secret-store`, `shared-argocd-git-secret-key` | derived by the ClusterStack (AppSecretProfile `argocd`, key `gitToken: {shared: argocd-git}`) | repo-creds for the GitHub org, so the root Application can read a private repo |
 | `argocd-oidc-issuer` | the order | OIDC on; Vault entry `<argocd-secret-key>-oidc` |
 | `argocd-root-path`, `argocd-root-repo` | the order | root Application; repo defaults to stuttgart-things/stuttgart-things |

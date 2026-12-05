@@ -99,6 +99,16 @@
         },
         "oidcVaultSecretName": {
           "type": "string"
+        },
+        "repoCredsSecretStoreName": {
+          "type": "string"
+        },
+        "repoCredsVaultSecretName": {
+          "type": "string"
+        },
+        "repoCredsUrl": {
+          "type": "string",
+          "pattern": "^https://"
         }
       }
     },
