@@ -1,0 +1,63 @@
+---
+# oidc-rbac for the security platform: binds the lab-wide ZITADEL roles
+# (zitadel:k8s-admin / -edit / -view) to cluster-admin / edit / view on the
+# cluster itself. The Argo CD counterpart of flux's infra/oidc-rbac; same
+# objects and names (infra/oidc-rbac/README.md).
+#
+# OPT-IN, an explicit `security-platform/oidc-rbac: "true"`: the bindings only
+# make sense where the kube-apiserver trusts ZITADEL and maps groups the way
+# they expect -- a ClusterStack with rancher-cluster's
+# `apiserverAuthentication.enabled` (stuttgart-things/stuttgart-things#5016 A3).
+# A cluster-admin binding on a cluster whose login path nobody has checked is
+# not something to roll out by default.
+#
+# A plain chart, no app-of-apps: the Application deploys the bindings straight
+# to the cluster ({{ .server }}). Removing the label prunes them; OIDC users
+# then have no rights at all, the admin-cert kubeconfig stays the break-glass.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: oidc-rbac-security
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            security-platform: "true"
+          matchExpressions:
+            # Opt-IN, see the header.
+            - key: security-platform/oidc-rbac
+              operator: In
+              values: ["true"]
+  template:
+    metadata:
+      name: 'oidc-rbac-security-{{ .name }}'
+      annotations:
+        argocd.argoproj.io/sync-wave: "0"
+    spec:
+      project: '{{ .name }}'
+      destination:
+        server: '{{ .server }}'
+      source:
+        repoURL: https://github.com/stuttgart-things/argocd.git
+        # renovate: datasource=github-tags depName=stuttgart-things/argocd
+        targetRevision: v0.131.0
+        path: infra/oidc-rbac/rbac
+        helm:
+          releaseName: oidc-rbac
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
+        syncOptions:
+          - ServerSideApply=true

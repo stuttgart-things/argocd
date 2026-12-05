@@ -7,3 +7,4 @@ resources:
   - appset-kyverno-install.yaml
   - appset-sops-secrets-operator.yaml
   - appset-openbao.yaml
+  - appset-oidc-rbac.yaml
