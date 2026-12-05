@@ -17,6 +17,7 @@ Catalog entries rendered:
 | `kyverno-install-security`             | -10  | `infra/kyverno/install`               | `kyverno`          | Kyverno admission controller + background-scan controller + cleanup controller + CRDs (`ClusterPolicy`, `Policy`, `PolicyException`, …). Controller only — actual `ClusterPolicy` / `Policy` resources are cluster-specific and live in each cluster's overlay (same split as ESO above) |
 | `sops-secrets-operator-security`       | -5   | `apps/sops-secrets-operator/install`  | `sops-secrets-operator-system` | **Opt-IN** via `security-platform/sops-secrets-operator: 'true'`. Optional age-key ExternalSecret (`…/sops-age-key-store`). The v0.9.2 base ships no webhook, so no cert-manager dependency |
 | `openbao-security`                     | 0    | `apps/openbao/install`                | `openbao`          | OpenBao standalone raft + seal Secret ExternalSecret (-10) + HTTPRoute (10). **Opt-IN** via `security-platform/openbao: 'true'`. Seal from `…/openbao-seal` (`transit` default \| `static` \| `none`); needs `…/openbao-storage-class`, plus `…/openbao-seal-address` (transit) or `…/openbao-seal-key-id` (static). Store entry `…/openbao-secret-key` (def `openbao`) in `…/openbao-secret-store` (def `vault-<cluster>`) |
+| `oidc-rbac-security`                   | 0    | `infra/oidc-rbac/rbac`                | — (cluster-scoped) | ClusterRoleBindings `zitadel:k8s-admin/-edit/-view` → `cluster-admin`/`edit`/`view` (+ read-only cluster reader). **Opt-IN** via `security-platform/oidc-rbac: 'true'`: only for clusters whose kube-apiserver trusts ZITADEL (rancher-cluster `apiserverAuthentication`, stuttgart-things#5016) |
 
 `project: '{{ .name }}'` on every generated Application — the `AppProject` named after the cluster must exist first (see [`config/cluster-project`](../../config/cluster-project/), driven by the `cluster-projects` ApplicationSet on clusters labelled `auto-project=true`).
 
@@ -50,6 +51,7 @@ Why: ESO needs Vault-side prerequisites (Kubernetes auth backend mounted at the 
 | `security-platform/kyverno: "true"`                      | Enrol the cluster in `kyverno-install-security` |
 | `security-platform/sops-secrets-operator: "true"`        | Enrol the cluster in `sops-secrets-operator-security` |
 | `security-platform/openbao: "true"`                      | Enrol the cluster in `openbao-security` |
+| `security-platform/oidc-rbac: "true"`                    | Enrol the cluster in `oidc-rbac-security` |
 
 Selector logic — opt-in appsets:
 
