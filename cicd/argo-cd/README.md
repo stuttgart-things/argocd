@@ -47,7 +47,7 @@ Consumers: `platforms/cicd/appset-argo-cd.yaml` and
 | `secrets.clusterSecretStoreName` | `""` | ClusterSecretStore; empty = no `secrets` sibling |
 | `secrets.serverVaultSecretName` | `""` | Vault entry with `serverSecretKey` → `argocd-secret` (`server.secretkey`); set together with a store, the upstream chart no longer creates `argocd-secret` |
 | `secrets.oidcVaultSecretName` | `""` | Vault entry with `client_id`, `client_secret` (ZitadelOidcClient) → `oidc.secretName` |
-| `secrets.repoCredsSecretStoreName`, `secrets.repoCredsVaultSecretName` | `""` | shared Vault entry with `token` (read-only GitHub PAT) → repo-creds `repo-creds-github` for `secrets.repoCredsUrl` (default `https://github.com/stuttgart-things`); both empty = public repos only |
+| `secrets.repoCredsSecretStoreName`, `secrets.repoCredsVaultSecretName` | `""` | shared Vault entry with `gitToken` (read-only GitHub PAT) → repo-creds `repo-creds-github` for `secrets.repoCredsUrl` (default `https://github.com/stuttgart-things`); both empty = public repos only |
 | `root.name` | `root` | root Application in the local Argo CD |
 | `root.repoURL` / `.targetRevision` / `.path` | `""` / `main` / `""` | what the local Argo CD runs (directory, recursive); empty path = no root |
 | `catalog.repoURL` / `.targetRevision` | this repo / `""` | where `secrets/` and `root/` are read from; required once either is on |
