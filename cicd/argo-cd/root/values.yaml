@@ -1,0 +1,10 @@
+---
+# Name of the root Application in the local Argo CD.
+name: root
+# The local Argo CD's namespace.
+namespace: argocd
+# What the local Argo CD runs: a directory of manifests (Applications,
+# AppProjects, Kargo resources, ...), read recursively.
+repoURL: ""
+targetRevision: main
+path: ""

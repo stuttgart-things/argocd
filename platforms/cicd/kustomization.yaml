@@ -20,6 +20,8 @@ resources:
   - appset-cxp-proxmoxvm.yaml
   - appset-kargo.yaml
   - appset-kargo-httproute.yaml
+  - appset-argo-cd.yaml
+  - appset-argo-cd-httproute.yaml
   - appset-tekton.yaml
   - appset-tekton-config.yaml
   - appset-tekton-dashboard-httproute.yaml

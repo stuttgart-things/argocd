@@ -45,6 +45,7 @@ Version columns show what the child `Application` currently pins. `—` in the V
 
 | Entry | Sub-entries | Version | Purpose |
 |---|---|---|---|
+| [`argo-cd`](./cicd/argo-cd/) | `install` / `secrets` / `root` / `httproute` | `10.20.4` (OCI) + — + — + — | A cluster's own Argo CD next to the central one (opt-in `cicd-platform/argocd`): ZITADEL login, argocd-secret from Vault, root Application for what it runs (Kargo stages) |
 | [`argo-rollouts`](./cicd/argo-rollouts/) | `chart` / `httproute` | `2.40.9` + — | Argo Rollouts controller + dashboard, Gateway API `HTTPRoute` for the dashboard |
 | [`crossplane`](./cicd/crossplane/) | `install` / `providers` / `provider-configs` / `functions` / `configs` / `capabilities` | `2.2.1` + — | Crossplane core, providers (helm v1.5.0 / opentofu v1.1.9 / kubeconfig; kubernetes via dependsOn), composition Functions, Configurations (default `crossplane-configurations/*` family, or the opt-in flux family `configs/profiles/flux.yaml` — never both), capabilities app-of-apps (vspherevm / proxmoxvm / ansible / packer OCI charts + harvester-vm EnvironmentConfig, ESO credentials) |
 | [`komoplane`](./cicd/komoplane/) | `install` / `httproute` | `0.1.8` | Komoplane read-only Crossplane UI (komodorio chart) + optional HTTPRoute; no authentication, lab-internal gateways only |

@@ -1,0 +1,31 @@
+{{- /* The local Argo CD's root Application. It lives in the cluster's own
+       argocd namespace, so THAT Argo CD reconciles it, against its own
+       cluster (in-cluster). The central Argo CD only puts the object there.
+
+       Project default: the local Argo CD creates it itself. Directory source,
+       recursive: the directory carries plain manifests -- Applications for the
+       stages, AppProjects, Kargo Projects/Warehouses/Stages. */ -}}
+{{- if and .Values.path .Values.repoURL }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .Values.name | quote }}
+  namespace: {{ .Values.namespace | quote }}
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL | quote }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: {{ .Values.path | quote }}
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ .Values.namespace | quote }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+{{- end }}

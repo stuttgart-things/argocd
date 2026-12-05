@@ -1,0 +1,7 @@
+---
+apiVersion: v2
+name: argo-cd-root
+description: The root Application of a cluster's own Argo CD, created in that cluster's argocd namespace; rendered BY ../install, not by a consumer
+type: application
+version: 0.1.0
+appVersion: "v3.6.4"
