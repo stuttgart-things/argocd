@@ -42,7 +42,12 @@ spec:
               operator: Exists
   template:
     metadata:
-      name: argo-cd-{{ .name }}
+      # -platform-, as argo-events/argo-workflows: the wrapper must not share
+      # its name with the Application the chart renders (applicationName
+      # below). Both live in argocd on this cluster, so with one name the
+      # wrapper synced the inner Application ONTO ITSELF and the
+      # ApplicationSet reverted it, a loop that never installed anything.
+      name: argo-cd-platform-{{ .name }}
       annotations:
         argocd.argoproj.io/sync-wave: "0"
     spec:
