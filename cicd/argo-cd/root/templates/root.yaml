@@ -11,6 +11,13 @@ kind: Application
 metadata:
   name: {{ .Values.name | quote }}
   namespace: {{ .Values.namespace | quote }}
+  annotations:
+    # On a fresh install the Application CRD arrives with the install app
+    # (wave 0) and is applied only after this one's dry-run: without this the
+    # sync task is "not valid" and the retries can run out before the CRD
+    # exists (apps-dev, #5364). The apply itself is retried (../../install
+    # siblings: retry limit for -root).
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   project: default
   source:
