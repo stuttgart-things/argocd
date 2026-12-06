@@ -82,6 +82,19 @@ spec:
             secrets:
               clusterSecretStoreName: '{{ if eq (index .metadata.labels "cicd-platform.stuttgart-things.com/secrets-config" | default "") "true" }}{{ index (default (dict) .metadata.annotations) "cicd-platform.stuttgart-things.com/kargo-secret-store" | default "" }}{{ end }}'
               vaultSecretName: '{{ index (default (dict) .metadata.annotations) "cicd-platform.stuttgart-things.com/kargo-secret-key" | default .name }}'
+            # OIDC login against the cluster's issuer, client IDs from Vault
+            # (cicd/kargo/install oidc.vault): no issuer annotation = local
+            # admin only, as before. The store is the cluster's cicd store
+            # (where an OIDC client order writes its entry), the entries
+            # default to <cluster>-kargo-oidc and, for `kargo login --sso`,
+            # an optional <cluster>-kargo-cli-oidc. Issuer without a store
+            # fails the chart's schema on purpose: there would be no client ID.
+            oidc:
+              issuer: '{{ index (default (dict) .metadata.annotations) "cicd-platform.stuttgart-things.com/kargo-oidc-issuer" | default "" }}'
+              vault:
+                clusterSecretStoreName: '{{ index (default (dict) .metadata.annotations) "cicd-platform.stuttgart-things.com/kargo-oidc-secret-store" | default "" }}'
+                clientIdEntry: '{{ index (default (dict) .metadata.annotations) "cicd-platform.stuttgart-things.com/kargo-oidc-client-id-entry" | default (printf "%s-kargo-oidc" .name) }}'
+                cliClientIdEntry: '{{ index (default (dict) .metadata.annotations) "cicd-platform.stuttgart-things.com/kargo-oidc-cli-client-id-entry" | default "" }}'
             # The tag above, again: the secrets Application reads the same
             # release the install chart comes from. Its own renovate comment,
             # so a bump moves both.

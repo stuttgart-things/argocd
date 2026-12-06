@@ -110,7 +110,10 @@ See `install/values.yaml` / `install/values.schema.json` for the full contract.
 | `api.ingress.enabled` | `false` | Chart Ingress disabled in favor of `httproute/` |
 | `api.adminAccount.*` | empty placeholders | See *Credentials* above |
 | `oidc.issuer` | `""` | OIDC issuer (ZITADEL), no trailing slash; empty = local admin only. See *OIDC login* below |
-| `oidc.clientId` | `""` | Public client ID (keep quoted, digits only) |
+| `oidc.clientId` | `""` | Public client ID (keep quoted, digits only); empty when `oidc.vault` supplies it |
+| `oidc.cliClientId` | `""` | Optional native client ID for `kargo login --sso` |
+| `oidc.vault.clusterSecretStoreName` | `""` | Read the client IDs from Vault through this store (ExternalSecret `kargo-oidc` + `api.envFrom`); empty = literals |
+| `oidc.vault.clientIdEntry` / `cliClientIdEntry` | `""` | Vault entries with the web / CLI client ID (`oidc.vault.property`, default `client_id`) |
 | `oidc.rolesClaim` | `argocd_roles` | ID token claim with a LIST of role keys |
 | `oidc.adminRole` / `viewerRole` | `argocd-admin` / `argocd-reader` | Role keys mapped to Kargo admin / viewer |
 | `oidc.additionalScopes` | `[urn:zitadel:iam:org:projects:roles]` | Sent next to `openid profile email` |
@@ -136,6 +139,28 @@ oidc:
   clientId: "123456789012345678"   # keep quoted (digits only)
 ```
 
+Instead of literal IDs, `oidc.vault` reads them from Vault: the sibling
+`secrets/` Application renders an ExternalSecret `kargo-oidc`
+(`OIDC_CLIENT_ID`, optionally `OIDC_CLI_CLIENT_ID`), and kargo-api loads it
+through `api.envFrom` **after** its ConfigMap, so these values win over the
+empty ones there:
+
+```yaml
+oidc:
+  issuer: https://zitadel.infra.example
+  vault:
+    clusterSecretStoreName: vault-cicd
+    clientIdEntry: my-cluster-kargo-oidc          # property client_id
+    cliClientIdEntry: my-cluster-kargo-cli-oidc   # optional, native client
+```
+
+`oidc.cliClientId` (literal) / `cliClientIdEntry` (Vault) name a separate
+**native** client for `kargo login --sso`: the CLI redirects to
+`http://localhost:<port>/auth/callback`, which ZITADEL accepts only from a
+native app (a user agent app would need dev mode). Pin the port
+(`--port 18080`) so the redirect matches exactly. Kargo reads the IDs at pod
+start: after a change, restart `kargo-api`.
+
 Kargo runs the authorization code flow with PKCE in the browser, so the
 ZITADEL app is a **public** client (user agent, auth method none): no client
 secret. Roles come from `oidc.rolesClaim`, a LIST claim (ZITADEL's own roles
@@ -146,7 +171,7 @@ ServiceAccounts (`rbac.kargo.akuity.io/claims`).
 
 ## secrets/
 
-One `ExternalSecret`, `kargo-admin`, rendered as a sibling Application by `install` (sync-wave `-10`, ahead of Kargo) — not meant to be consumed directly.
+Up to two `ExternalSecret`s, rendered as a sibling Application by `install` (sync-wave `-10`, ahead of Kargo) — not meant to be consumed directly: `kargo-admin` (store `clusterSecretStoreName`) and `kargo-oidc` with the OIDC client IDs (store `oidc.clusterSecretStoreName`, see *OIDC login*). Each renders only when its own store is named.
 
 Kargo wants `ADMIN_ACCOUNT_PASSWORD_HASH` as a bcrypt hash (`$2a$`). Vault holds the password **in plain** — an AppSecretProfile can generate a value, not hash one — so ESO's template engine hashes it (`bcrypt`, golang.org/x/crypto). The plain value is also what a person logs in with: `vault kv get kargo/<cluster>`.
 

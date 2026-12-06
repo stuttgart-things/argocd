@@ -20,10 +20,19 @@
         "usernameClaim" "email"
         "admins" (dict "claims" (dict $claim (list $oidc.adminRole)))
         "viewers" (dict "claims" (dict $claim (list $oidc.viewerRole))) }}
+  {{- if $oidc.cliClientId }}
+    {{- $_ := set $o "cliClientID" (toString $oidc.cliClientId) }}
+  {{- end }}
   {{- if $oidc.additionalScopes }}
     {{- $_ := set $o "additionalScopes" $oidc.additionalScopes }}
   {{- end }}
   {{- $_ := set $computed.api "oidc" $o }}
+  {{- $ov := $oidc.vault | default dict }}
+  {{- if $ov.clusterSecretStoreName }}
+    {{- /* After the ConfigMap in the pod's envFrom: OIDC_CLIENT_ID and
+           OIDC_CLI_CLIENT_ID from this Secret override the empty ones there. */}}
+    {{- $_ := set $computed.api "envFrom" (list (dict "secretRef" (dict "name" ($ov.secretName | default "kargo-oidc")))) }}
+  {{- end }}
   {{- if $oidc.caConfigMap }}
     {{- $_ := set $computed.api "cabundle" (dict "configMapName" $oidc.caConfigMap) }}
   {{- end }}

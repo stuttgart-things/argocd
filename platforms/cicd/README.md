@@ -96,6 +96,24 @@ PASSWORD_HASH=$(python3 -c 'import bcrypt; print(bcrypt.hashpw(b"<your-password>
 
 **Rotation:** replace the Secret and `kubectl -n kargo rollout restart deploy kargo-api`. The Secret is only read at pod start.
 
+### Kargo OIDC login (optional)
+
+Off unless the cluster Secret carries an issuer. Kargo's clients are public
+(PKCE), so the IDs are not secrets; they still come from Vault, through the
+cluster's ClusterSecretStore, so no cluster-specific ID lives in git
+(`cicd/kargo/install` `oidc.vault`, see `cicd/kargo/README.md`).
+
+| Annotation on the cluster Secret | Default | Meaning |
+|---|---|---|
+| `cicd-platform.stuttgart-things.com/kargo-oidc-issuer` | *(empty = off)* | OIDC issuer, `https://…` without trailing slash |
+| `cicd-platform.stuttgart-things.com/kargo-oidc-secret-store` | *(empty)* | ClusterSecretStore to read the client IDs through; required once an issuer is set |
+| `cicd-platform.stuttgart-things.com/kargo-oidc-client-id-entry` | `<cluster>-kargo-oidc` | Vault entry with the web client's ID (property `client_id`) |
+| `cicd-platform.stuttgart-things.com/kargo-oidc-cli-client-id-entry` | *(empty = no CLI client)* | Entry of a native client for `kargo login --sso --port <port>` |
+
+Roles are mapped from the `argocd_roles` claim (`argocd-admin` → admin,
+`argocd-reader` → viewer). The local admin (`kargo-admin`) stays as
+break-glass. A changed client ID needs `kubectl -n kargo rollout restart deploy kargo-api`.
+
 ## Per-cluster opt-out
 
 Default behaviour: labelling a cluster with `cicd-platform: "true"` enrols it in **all** three components. To skip a single component on a specific cluster, add a per-component label on that cluster's `Secret` in the `argocd` namespace:
