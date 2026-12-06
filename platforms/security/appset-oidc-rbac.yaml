@@ -45,7 +45,7 @@ spec:
       source:
         repoURL: https://github.com/stuttgart-things/argocd.git
         # renovate: datasource=github-tags depName=stuttgart-things/argocd
-        targetRevision: v0.131.0
+        targetRevision: v0.133.0
         path: infra/oidc-rbac/rbac
         helm:
           releaseName: oidc-rbac
