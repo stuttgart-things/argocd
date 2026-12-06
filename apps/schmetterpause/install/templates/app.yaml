@@ -145,6 +145,33 @@ spec:
               path: /spec/data/1/remoteRef/key
               value: {{ . | quote }}
         {{- end }}
+        {{- /* The database host. The published base composes SP_DATABASE_URL
+               with a FIXED host, schmetterpause-db-rw.schmetterpause.svc --
+               right only for a Cluster named schmetterpause-db in namespace
+               schmetterpause. Anywhere else the app (and the seed Job, which
+               reads the same Secret) dials that namespace instead of its own
+               database: on a cluster that also runs the real instance, a
+               second instance in its own namespace connects to the REAL
+               database, and only a password that happens to differ keeps it
+               out. So the host follows destination.namespace and
+               database.name here. `test` first: a base that changes the URL
+               fails the sync instead of being overwritten blind. Rendered
+               only when something differs, so the default install is
+               unchanged. */}}
+        {{- $dbName := .Values.database.name | default "schmetterpause-db" }}
+        {{- if and .Values.database.enabled (or (ne $ns "schmetterpause") (ne $dbName "schmetterpause-db")) }}
+        - target:
+            group: external-secrets.io
+            kind: ExternalSecret
+            name: schmetterpause-db
+          patch: |-
+            - op: test
+              path: /spec/target/template/data/SP_DATABASE_URL
+              value: "postgresql://{{`{{ .username }}`}}:{{`{{ .password }}`}}@schmetterpause-db-rw.schmetterpause.svc:5432/schmetterpause?sslmode=require"
+            - op: replace
+              path: /spec/target/template/data/SP_DATABASE_URL
+              value: {{ printf "postgresql://{{ .username }}:{{ .password }}@%s-rw.%s.svc:5432/%s?sslmode=require" $dbName $ns (.Values.database.bootstrap.database | default "schmetterpause") | quote }}
+        {{- end }}
         {{- /* Both ExternalSecrets read from the same store. */}}
         {{- range $es := list "schmetterpause-app" "schmetterpause-db" }}
         - target:
