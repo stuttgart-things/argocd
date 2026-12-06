@@ -51,8 +51,12 @@ webhooksServer:
 oidc:
   # e.g. https://zitadel.infra.example, no trailing slash. Empty = off.
   issuer: ""
-  # ZITADEL client ID (digits only -- keep it quoted).
+  # ZITADEL client ID (digits only -- keep it quoted). Leave empty when
+  # oidc.vault below supplies it.
   clientId: ""
+  # Optional native client for `kargo login --sso` (redirect
+  # http://localhost:<port>/auth/callback). Empty = the CLI uses clientId.
+  cliClientId: ""
   # ID token claim the role mapping reads: a LIST of role keys. Kargo, like
   # Argo CD, cannot read ZITADEL's roles map; the zitadel-config roots add
   # argocd_roles with an action for the argocd project.
@@ -66,6 +70,21 @@ oidc:
   # CA bundle ConfigMap for the issuer (the chart's cabundle init container
   # splits a multi-cert bundle itself). Empty = system roots.
   caConfigMap: cluster-trust-bundle
+  # The client IDs FROM VAULT instead of the literals above, so no
+  # cluster-specific ID lives in git (the flux kargo-oidc component does the
+  # same through substituteFrom). clusterSecretStoreName set -> the sibling
+  # Application (../secrets) renders the ExternalSecret `secretName` with
+  # OIDC_CLIENT_ID (and OIDC_CLI_CLIENT_ID), and kargo-api loads it through
+  # api.envFrom AFTER its ConfigMap, so these values win. Kargo reads them at
+  # pod start: a changed ID needs a kargo-api restart.
+  vault:
+    clusterSecretStoreName: ""
+    # Vault KV entry holding the web client's ID under `property`.
+    clientIdEntry: ""
+    # Optional: entry of the CLI client (same property). Empty = no CLI client.
+    cliClientIdEntry: ""
+    property: client_id
+    secretName: kargo-oidc
 
 # kargo-admin from Vault through External Secrets (../secrets). OFF while
 # clusterSecretStoreName is empty -- then kargo-admin is the hand-made Secret

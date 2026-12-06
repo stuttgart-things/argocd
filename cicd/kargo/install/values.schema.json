@@ -93,17 +93,35 @@
       "description": "OIDC login (public client, PKCE) next to the local admin. Empty issuer = off.",
       "properties": {
         "issuer": { "type": "string", "pattern": "^(https://[^\\s]*[^/\\s])?$", "description": "OIDC issuer URL without trailing slash. Empty = off." },
-        "clientId": { "type": "string" },
+        "clientId": { "type": "string", "description": "Literal web client ID. Empty when oidc.vault supplies it." },
+        "cliClientId": { "type": "string", "description": "Optional native client ID for `kargo login --sso`." },
         "rolesClaim": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "description": "ID token claim holding a LIST of role keys." },
         "adminRole": { "type": "string", "minLength": 1 },
         "viewerRole": { "type": "string", "minLength": 1 },
         "additionalScopes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "caConfigMap": { "type": "string", "description": "CA bundle ConfigMap for the issuer. Empty = system roots." }
+        "caConfigMap": { "type": "string", "description": "CA bundle ConfigMap for the issuer. Empty = system roots." },
+        "vault": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Client IDs from Vault (ExternalSecret + api.envFrom). Empty clusterSecretStoreName = off.",
+          "properties": {
+            "clusterSecretStoreName": { "type": "string" },
+            "clientIdEntry":          { "type": "string" },
+            "cliClientIdEntry":       { "type": "string" },
+            "property":               { "type": "string", "minLength": 1 },
+            "secretName":             { "type": "string", "minLength": 1 }
+          }
+        }
       },
       "if": { "properties": { "issuer": { "minLength": 1 } }, "required": ["issuer"] },
       "then": {
-        "required": ["clientId", "rolesClaim", "adminRole", "viewerRole"],
-        "properties": { "clientId": { "minLength": 1 } }
+        "required": ["rolesClaim", "adminRole", "viewerRole"],
+        "anyOf": [
+          { "required": ["clientId"], "properties": { "clientId": { "minLength": 1 } } },
+          { "required": ["vault"], "properties": { "vault": {
+              "required": ["clusterSecretStoreName", "clientIdEntry"],
+              "properties": { "clusterSecretStoreName": { "minLength": 1 }, "clientIdEntry": { "minLength": 1 } } } } }
+        ]
       }
     },
     "secrets": {
