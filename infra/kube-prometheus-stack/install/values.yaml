@@ -118,6 +118,9 @@ externalSecrets:
   grafanaOidcClientSecretProperty: grafana-oidc-client-secret
   # Entry the OIDC client is read from; empty = remoteKey.
   grafanaOidcRemoteKey: ""
+  # Store (kind as secretStore) the OIDC client is read from; empty =
+  # secretStore.name.
+  grafanaOidcSecretStoreName: ""
 
 # Gateway API HTTPRoute for Grafana (opt-in). Also sets Grafana's root_url.
 httpRoute:

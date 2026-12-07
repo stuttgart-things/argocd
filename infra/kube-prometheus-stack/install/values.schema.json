@@ -129,7 +129,8 @@
         "webhookRemoteKey":             { "type": "string" },
         "grafanaOidcClientIdProperty":     { "type": "string", "minLength": 1 },
         "grafanaOidcClientSecretProperty": { "type": "string", "minLength": 1 },
-        "grafanaOidcRemoteKey":            { "type": "string" }
+        "grafanaOidcRemoteKey":            { "type": "string" },
+        "grafanaOidcSecretStoreName":      { "type": "string" }
       },
       "required": ["enabled"],
       "if": { "properties": { "enabled": { "const": true } }, "required": ["enabled"] },

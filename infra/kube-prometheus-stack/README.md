@@ -38,7 +38,7 @@ Up to three `ExternalSecret`s from one entry (`externalSecrets.remoteKey`) in an
 |---|---|---|
 | `grafana.adminSecret` | `admin-user`, `admin-password` | `grafanaAdminUserProperty`, `grafanaAdminPasswordProperty` |
 | `alertmanager.webhook.tokenSecret` | `token` | `webhookTokenProperty` (entry `webhookRemoteKey`, empty = `remoteKey`) |
-| `grafana.oidc.secretName` | `GF_AUTH_GENERIC_OAUTH_CLIENT_ID`, `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` | `grafanaOidcClientIdProperty`, `grafanaOidcClientSecretProperty` (entry `grafanaOidcRemoteKey`, empty = `remoteKey`) |
+| `grafana.oidc.secretName` | `GF_AUTH_GENERIC_OAUTH_CLIENT_ID`, `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` | `grafanaOidcClientIdProperty`, `grafanaOidcClientSecretProperty` (entry `grafanaOidcRemoteKey`, empty = `remoteKey`; store `grafanaOidcSecretStoreName`, empty = `secretStore.name`) |
 
 Each is rendered only when its consumer is on. Sync-wave -5 puts them ahead of the stack.
 
@@ -149,6 +149,7 @@ On clusters registered through clusterbook, use the `observability-platform` lab
 | `externalSecrets.remoteKey` | `""` | Entry name, flat (no `/data/`) |
 | `externalSecrets.*Property` | `grafana-admin-user`, `grafana-admin-password`, `alertmanager-webhook-token`, `grafana-oidc-client-id`, `grafana-oidc-client-secret` | Property names in that entry |
 | `externalSecrets.webhookRemoteKey` / `grafanaOidcRemoteKey` | `""` | Entry the webhook token / Grafana OIDC client is read from; empty = `remoteKey` |
+| `externalSecrets.grafanaOidcSecretStoreName` | `""` | Store (kind as `secretStore`) the Grafana OIDC client is read from; empty = `secretStore.name`. For a client a ZitadelOidcClient writes to another mount (e.g. `vault-cicd`, properties `client_id` / `client_secret`) |
 | `httpRoute.enabled` | `false` | Render the Grafana HTTPRoute Application |
 | `httpRoute.hostname` / `gateway` | `grafana.example.com` / `cilium-gateway` in `default` | Route target |
 | `extraValues` | `{}` | Deep-merged on top of the computed upstream `valuesObject` |
