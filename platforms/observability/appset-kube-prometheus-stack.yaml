@@ -44,7 +44,7 @@ spec:
       source:
         repoURL: https://github.com/stuttgart-things/argocd.git
         # renovate: datasource=github-tags depName=stuttgart-things/argocd
-        targetRevision: v0.133.1
+        targetRevision: v0.135.0
         path: infra/kube-prometheus-stack/install
         helm:
           # Fixed, not derived. Argo passes the Application name to `helm
@@ -69,7 +69,7 @@ spec:
             catalog:
               repoURL: https://github.com/stuttgart-things/argocd.git
               # renovate: datasource=github-tags depName=stuttgart-things/argocd
-              targetRevision: v0.133.1
+              targetRevision: v0.135.0
             destination:
               server: '{{ .server }}'
               namespace: monitoring
@@ -91,6 +91,14 @@ spec:
               # ExternalSecret below (grafana-oidc-client-id/-secret).
               oidc:
                 issuer: '{{ default "" (index .metadata.annotations "observability-platform.stuttgart-things.com/grafana-oidc-issuer") }}'
+                # A client in its own ZITADEL project (LabUL/LabDA `grafana`,
+                # stuttgart-things#4697) needs that project's audience and the
+                # roles scope, and maps grafana-viewer, not the chart default
+                # grafana-readonly. Unset = the chart defaults, as before.
+                scopes: '{{ default "openid profile email" (index .metadata.annotations "observability-platform.stuttgart-things.com/grafana-oidc-scopes") }}'
+                adminRole: '{{ default "grafana-admin" (index .metadata.annotations "observability-platform.stuttgart-things.com/grafana-oidc-admin-role") }}'
+                editorRole: '{{ default "grafana-editor" (index .metadata.annotations "observability-platform.stuttgart-things.com/grafana-oidc-editor-role") }}'
+                viewerRole: '{{ default "grafana-readonly" (index .metadata.annotations "observability-platform.stuttgart-things.com/grafana-oidc-viewer-role") }}'
             alertmanager:
               enabled: true
               webhook:
@@ -111,6 +119,13 @@ spec:
               # Entry with the Grafana OIDC client; unset = remoteKey. For a
               # cluster whose own entry is generated (app-dev-hv).
               grafanaOidcRemoteKey: '{{ default "" (index .metadata.annotations "observability-platform.stuttgart-things.com/grafana-oidc-secret-key") }}'
+              # Store and properties of that entry, for a client a
+              # ZitadelOidcClient writes (store vault-cicd, client_id /
+              # client_secret; stuttgart-things#5410). Unset = the stack's
+              # store and grafana-oidc-client-id / -secret, as before.
+              grafanaOidcSecretStoreName: '{{ default "" (index .metadata.annotations "observability-platform.stuttgart-things.com/grafana-oidc-secret-store") }}'
+              grafanaOidcClientIdProperty: '{{ default "grafana-oidc-client-id" (index .metadata.annotations "observability-platform.stuttgart-things.com/grafana-oidc-client-id-property") }}'
+              grafanaOidcClientSecretProperty: '{{ default "grafana-oidc-client-secret" (index .metadata.annotations "observability-platform.stuttgart-things.com/grafana-oidc-client-secret-property") }}'
             httpRoute:
               enabled: true
               hostname: 'grafana.{{ index .metadata.annotations "clusterbook.stuttgart-things.com/fqdn" | trimPrefix "*." }}'
