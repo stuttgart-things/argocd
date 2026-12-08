@@ -645,7 +645,7 @@ gitPitcher:
 aiPitcher:
   enabled: false
   # renovate: datasource=docker depName=ghcr.io/stuttgart-things/homerun2-ai-pitcher-kustomize
-  version: v0.4.1
+  version: v0.12.0
   timeZone: Europe/Berlin
   # Suspends every mode at once.
   suspend: false
