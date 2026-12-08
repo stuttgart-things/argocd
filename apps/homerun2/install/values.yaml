@@ -757,7 +757,7 @@ schedulePitcher:
 soundCatcher:
   enabled: false
   # renovate: datasource=docker depName=ghcr.io/stuttgart-things/homerun2-sound-catcher
-  version: v0.6.1
+  version: v0.7.0
   hostname: sound-catcher.example.com
   # Comma-separated streams to announce.
   redisStreams: messages
