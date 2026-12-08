@@ -11,7 +11,7 @@ destination:
 # component (cicd/platform/components/argo-cd), so both install paths run one
 # Argo CD.
 # renovate: datasource=docker depName=ghcr.io/argoproj/argo-helm/argo-cd
-chartVersion: "10.20.4"
+chartVersion: "10.20.6"
 
 # External hostname of the Argo CD server. Must match the httproute/ hostname
 # and the ZITADEL client's redirect URI (https://<hostname>/auth/callback).
