@@ -351,7 +351,7 @@ lightCatcher:
 wledMock:
   enabled: false
   # renovate: datasource=docker depName=ghcr.io/stuttgart-things/homerun2-wled-mock
-  version: v1.14.0
+  version: v1.15.0
   hostname: wled-mock.example.com
   # URL prefix (BASE_PATH), e.g. "/wled" behind a portal. Set, the app
   # answers only under it -- on its own hostname too. Empty serves at the root.
