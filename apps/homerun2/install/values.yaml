@@ -353,6 +353,9 @@ wledMock:
   # renovate: datasource=docker depName=ghcr.io/stuttgart-things/homerun2-wled-mock
   version: v1.14.0
   hostname: wled-mock.example.com
+  # URL prefix (BASE_PATH), e.g. "/wled" behind a portal. Set, the app
+  # answers only under it -- on its own hostname too. Empty serves at the root.
+  basePath: ""
 
 # config-viewer (read-only view of which alert triggers what in which catcher,
 # stuttgart-things/homerun-library#122). Reads the Deployments and ConfigMaps of
@@ -366,6 +369,10 @@ configViewer:
   version: v0.7.0
   hostname: config-viewer.example.com
   inlineHttpRoute: false
+  # URL prefix (BASE_PATH), e.g. "/config" behind a portal (config-viewer
+  # v0.3.0+). Set, the app answers only under it -- on its own hostname too.
+  # Empty serves at the root.
+  basePath: ""
 
 # demo-pitcher (web UI for manually pitching messages to Redis Streams).
 demoPitcher:
@@ -433,6 +440,67 @@ portal:
   # a `basePath` is listed, keyed by it (basePath "/led" ->
   # "led=http://homerun2-led-catcher").
   services: []
+
+# sthings-portal: the homerun2 UIs behind ONE login (OIDC, e.g. ZITADEL) --
+# the successor of `portal` above, which has no login. A shell with navigation
+# and service status, and a reverse proxy serving each service under /<key>/
+# of its own hostname; the services get the identity as X-Forwarded-User /
+# X-Forwarded-Groups. Each service it fronts must run with BASE_PATH=/<key>:
+# set `<component>.basePath`. To keep the UIs from being reached around the
+# login, give them no hostname of their own: `httpRoute.only` (e.g.
+# `[omni-pitcher]`, whose /pitch is an API with its own token).
+# Off by default. Not together with `portal`.
+#
+# Secrets, all through the secrets sub-Application (`secrets.enabled` must
+# be true): the OIDC client from a Vault entry (`secrets.*` below), the session
+# key generated once by an ESO Password generator (never leaves the cluster),
+# and -- optional -- local users as emergency access for when the provider is
+# down. Without them the login button is the only way in.
+sthingsPortal:
+  enabled: false
+  # The kustomize OCI ghcr.io/stuttgart-things/sthings-portal-kustomize pins
+  # the image to the same tag: one version for both.
+  # renovate: datasource=docker depName=ghcr.io/stuttgart-things/sthings-portal
+  version: v0.16.0
+  hostname: portal.example.com
+  # PORTAL_SERVICES as a list of `key=url` or `key|Title=url`, in navigation
+  # order. Empty: every enabled component with a `basePath` (led-, core-,
+  # light-catcher, wled-mock, demo-pitcher, config-viewer, the
+  # notification-catcher UI), keyed by it.
+  services: []
+  # Renamed keys, `old=new` (PORTAL_REDIRECTS): /<old>/... answers 301.
+  redirects: []
+  # homerun2 (pixel banner) or machinery; title/subtitle empty = the theme's.
+  theme: homerun2
+  title: ""
+  subtitle: ""
+  sessionTTL: 12h
+  oidc:
+    issuer: ""
+    # Label of the login button.
+    name: Zitadel
+    # Space-separated; empty = openid profile email.
+    scopes: ""
+    # Empty = `groups`, else ZITADEL's urn:zitadel:iam:org:project:roles (the
+    # roles of the client's own project, with role assertion on).
+    groupsClaim: ""
+    # Only users with one of these groups get in; empty = every user the
+    # provider lets through.
+    allowedGroups: []
+    # ConfigMap with the CA bundle the provider's certificate chains to.
+    caConfigMap: cluster-trust-bundle
+    caKey: trust-bundle.pem
+  secrets:
+    # Store of the OIDC client entry; empty = secrets.clusterSecretStoreName.
+    clusterSecretStoreName: ""
+    # Entry with the OIDC client (required when enabled).
+    oidcClientVaultSecretName: ""
+    clientIdProperty: client_id
+    clientSecretProperty: client_secret
+    # Emergency access (optional): entry with htpasswd -nbB lines under
+    # `usersProperty`, same store as the client. Empty: no local login.
+    usersVaultSecretName: ""
+    usersProperty: users
 
 # notification-catcher (Redis Streams consumer → MS Teams / generic webhooks).
 # The other half of the Alertmanager/Grafana chain: omni-pitcher takes the
@@ -697,6 +765,11 @@ soundCatcher:
 # Gateway API HTTPRoutes for every enabled component that exposes one.
 httpRoute:
   enabled: true
+  # Components that keep a hostname of their own (names as in the
+  # Application names, e.g. omni-pitcher, core-catcher, config-viewer).
+  # Empty: all of them, as before. Set it when a portal fronts the UIs, so
+  # the login cannot be bypassed.
+  only: []
   gateway:
     name: cilium-gateway
     namespace: default

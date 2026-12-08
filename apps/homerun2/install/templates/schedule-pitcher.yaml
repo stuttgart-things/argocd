@@ -39,7 +39,7 @@ spec:
     kustomize:
       namespace: {{ $ns | quote }}
       patches:
-{{- if .Values.schedulePitcher.inlineHttpRoute }}
+{{- if and .Values.schedulePitcher.inlineHttpRoute (include "homerun2.ownRoute" (dict "ctx" $ "name" "schedule-pitcher")) }}
         # Option B from stuttgart-things/argocd#116 — the kustomize OCI ships
         # the HTTPRoute alongside the Service so they land atomically.
         - target:

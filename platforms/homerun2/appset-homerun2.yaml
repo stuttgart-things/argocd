@@ -19,7 +19,7 @@
 #          light-catcher, wled-mock, demo-pitcher, config-viewer,
 #          notification-catcher, git-pitcher, k8s-pitcher, smoke-test,
 #          schedule-pitcher, ai-pitcher, sound-catcher,
-#          notification-catcher-sink, notification-catcher-ui
+#          notification-catcher-sink, notification-catcher-ui, sthings-portal
 #          -- dev/lab tools, hardware, or things that need more than the
 #          AppSecretProfile provides (see the notes at each below). Opt-in, not
 #          opt-out: under "absent means on" every cluster carrying the umbrella
@@ -135,6 +135,18 @@ spec:
           # read as "not set".
           values: |
             {{- $l := default (dict) .metadata.labels }}
+            {{- /* sthings-portal (opt-in, `homerun2-platform/sthings-portal: "true"`):
+                   the homerun2 UIs behind one OIDC login. Turns on the portal,
+                   gives each fronted UI its BASE_PATH and takes their own
+                   hostnames away (httpRoute.only), so the login cannot be
+                   bypassed; omni-pitcher's /pitch keeps its host (an API
+                   with its own token). scout serves no BASE_PATH, so it has
+                   no UI route at all then. Every key below is rendered for a
+                   labelled cluster only: a catalog pin from before the chart
+                   knew them rejects them, so an unlabelled fleet stays valid
+                   whatever the pin. */}}
+            {{- $portal := eq (default "" (index $l "homerun2-platform/sthings-portal")) "true" }}
+            {{- $a := default (dict) .metadata.annotations }}
             # Component VERSIONS are intentionally not overridden -- they inherit
             # apps/homerun2/install/values.yaml, which Renovate keeps bumped, so
             # the platform tracks the released chart default rather than a second
@@ -226,6 +238,9 @@ spec:
             coreCatcher:
               enabled: {{ ne (default "" (index $l "homerun2-platform/core-catcher")) "false" }}
               hostname: 'core-catcher.{{ index .metadata.annotations "clusterbook.stuttgart-things.com/fqdn" | trimPrefix "*." }}'
+              {{- if $portal }}
+              basePath: /core
+              {{- end }}
             scout:
               enabled: {{ ne (default "" (index $l "homerun2-platform/scout")) "false" }}
               hostname: 'scout.{{ index .metadata.annotations "clusterbook.stuttgart-things.com/fqdn" | trimPrefix "*." }}'
@@ -241,20 +256,35 @@ spec:
             ledCatcher:
               enabled: {{ ne (default "" (index $l "homerun2-platform/led-catcher")) "false" }}
               hostname: 'led-catcher.{{ index .metadata.annotations "clusterbook.stuttgart-things.com/fqdn" | trimPrefix "*." }}'
+              {{- if $portal }}
+              basePath: /led
+              {{- end }}
             # ---- extras (opt-in, see the header) ----------------------------
             # Hostnames only; each renders nothing while its toggle is off.
             lightCatcher:
               enabled: {{ eq (default "" (index $l "homerun2-platform/light-catcher")) "true" }}
               hostname: 'light-catcher.{{ index .metadata.annotations "clusterbook.stuttgart-things.com/fqdn" | trimPrefix "*." }}'
+              {{- if $portal }}
+              basePath: /light
+              {{- end }}
             wledMock:
               enabled: {{ eq (default "" (index $l "homerun2-platform/wled-mock")) "true" }}
               hostname: 'wled-mock.{{ index .metadata.annotations "clusterbook.stuttgart-things.com/fqdn" | trimPrefix "*." }}'
+              {{- if $portal }}
+              basePath: /wled
+              {{- end }}
             demoPitcher:
               enabled: {{ eq (default "" (index $l "homerun2-platform/demo-pitcher")) "true" }}
               hostname: 'demo-pitcher.{{ index .metadata.annotations "clusterbook.stuttgart-things.com/fqdn" | trimPrefix "*." }}'
+              {{- if $portal }}
+              basePath: /pitch
+              {{- end }}
             configViewer:
               enabled: {{ eq (default "" (index $l "homerun2-platform/config-viewer")) "true" }}
               hostname: 'config-viewer.{{ index .metadata.annotations "clusterbook.stuttgart-things.com/fqdn" | trimPrefix "*." }}'
+              {{- if $portal }}
+              basePath: /config
+              {{- end }}
             notificationCatcher:
               enabled: {{ eq (default "" (index $l "homerun2-platform/notification-catcher")) "true" }}
               # Log instead of post. Worth setting while the notify config is
@@ -345,6 +375,34 @@ spec:
               gateway:
                 name: '{{ .name }}-gateway'
                 namespace: default
+              {{- if $portal }}
+              only: [omni-pitcher]
+              {{- end }}
+            {{- if $portal }}
+            # Annotations (`homerun2-platform.stuttgart-things.com/…`):
+            #   sthings-portal-oidc-issuer          the provider (required)
+            #   sthings-portal-oidc-secret-store    store of the client entry;
+            #                                       empty = the stack's store
+            #   sthings-portal-oidc-secret-key      entry with client_id /
+            #                                       client_secret; default
+            #                                       <cluster>-portal-oidc
+            #   sthings-portal-oidc-allowed-groups  comma-separated; empty =
+            #                                       every user the provider lets in
+            #   sthings-portal-users-secret-key     optional emergency access
+            #                                       (property `users`)
+            sthingsPortal:
+              enabled: true
+              hostname: 'portal.{{ index .metadata.annotations "clusterbook.stuttgart-things.com/fqdn" | trimPrefix "*." }}'
+              oidc:
+                issuer: '{{ default "" (index $a "homerun2-platform.stuttgart-things.com/sthings-portal-oidc-issuer") }}'
+                {{- with (index $a "homerun2-platform.stuttgart-things.com/sthings-portal-oidc-allowed-groups") }}
+                allowedGroups: {{ toJson (splitList "," .) }}
+                {{- end }}
+              secrets:
+                clusterSecretStoreName: '{{ default "" (index $a "homerun2-platform.stuttgart-things.com/sthings-portal-oidc-secret-store") }}'
+                oidcClientVaultSecretName: '{{ default (printf "%s-portal-oidc" .name) (index $a "homerun2-platform.stuttgart-things.com/sthings-portal-oidc-secret-key") }}'
+                usersVaultSecretName: '{{ default "" (index $a "homerun2-platform.stuttgart-things.com/sthings-portal-users-secret-key") }}'
+            {{- end }}
 
             secrets:
               enabled: true

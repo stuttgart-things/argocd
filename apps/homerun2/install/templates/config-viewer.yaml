@@ -28,7 +28,7 @@ spec:
     kustomize:
       namespace: {{ $ns | quote }}
       patches:
-{{- if .Values.configViewer.inlineHttpRoute }}
+{{- if and .Values.configViewer.inlineHttpRoute (include "homerun2.ownRoute" (dict "ctx" $ "name" "config-viewer")) }}
         # The kustomize OCI ships the HTTPRoute alongside the Service
         # (stuttgart-things/argocd#116, option B); patch parentRef + hostname
         # per env. templates/httproute.yaml skips config-viewer in that case.
@@ -51,6 +51,15 @@ spec:
             name: {{ $name }}
           patch: |
 {{ include "homerun2.imagePatch" (dict "name" $name "tag" .Values.configViewer.version "reloader" .Values.reloader) | indent 12 }}
+{{- if .Values.configViewer.basePath }}
+        # BASE_PATH=/<key> behind a portal: the app answers under the prefix
+        # and puts it on every URL it hands out; /health stays at the root.
+        - target:
+            kind: Deployment
+            name: {{ $name }}
+          patch: |
+{{ include "homerun2.envPatch" (dict "name" $name "env" (list (dict "name" "BASE_PATH" "value" .Values.configViewer.basePath))) | indent 12 }}
+{{- end }}
   destination:
     {{- if .Values.destination.name }}
     name: {{ .Values.destination.name | quote }}
@@ -58,7 +67,7 @@ spec:
     server: {{ .Values.destination.server | quote }}
     {{- end }}
     namespace: {{ $ns | quote }}
-{{- if .Values.configViewer.inlineHttpRoute }}
+{{- if and .Values.configViewer.inlineHttpRoute (include "homerun2.ownRoute" (dict "ctx" $ "name" "config-viewer")) }}
   {{- include "homerun2.inlineRouteIgnoreDifferences" $name | nindent 2 }}
 {{- end }}
   syncPolicy:

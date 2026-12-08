@@ -23,7 +23,7 @@ spec:
     kustomize:
       namespace: {{ $ns | quote }}
       patches:
-{{- if .Values.gitPitcher.inlineHttpRoute }}
+{{- if and .Values.gitPitcher.inlineHttpRoute (include "homerun2.ownRoute" (dict "ctx" $ "name" "git-pitcher")) }}
         # Option B from stuttgart-things/argocd#116 — kustomize OCI ships the
         # HTTPRoute alongside Service so they land atomically. Patch parentRef
         # + hostname per env; the standalone httproute child Application no
@@ -142,7 +142,7 @@ spec:
     server: {{ .Values.destination.server | quote }}
     {{- end }}
     namespace: {{ $ns | quote }}
-{{- if .Values.gitPitcher.inlineHttpRoute }}
+{{- if and .Values.gitPitcher.inlineHttpRoute (include "homerun2.ownRoute" (dict "ctx" $ "name" "git-pitcher")) }}
   {{- include "homerun2.inlineRouteIgnoreDifferences" $name | nindent 2 }}
 {{- end }}
   syncPolicy:

@@ -479,6 +479,10 @@
         "hostname": {
           "type": "string",
           "minLength": 1
+        },
+        "basePath": {
+          "type": "string",
+          "description": "URL prefix (BASE_PATH) behind a portal, e.g. /wled; empty serves at the root."
         }
       },
       "required": [
@@ -502,6 +506,10 @@
         },
         "inlineHttpRoute": {
           "type": "boolean"
+        },
+        "basePath": {
+          "type": "string",
+          "description": "URL prefix (BASE_PATH) behind a portal, e.g. /config; empty serves at the root."
         }
       },
       "required": [
@@ -950,6 +958,14 @@
             "name",
             "namespace"
           ]
+        },
+        "only": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Components that keep a hostname of their own (e.g. omni-pitcher); empty = all."
         }
       },
       "required": [
@@ -1192,6 +1208,148 @@
     "reloader": {
       "type": "boolean",
       "description": "Annotate every component Deployment and the redis-stack StatefulSet with reloader.stakater.com/auto, so a changed Secret or ConfigMap rolls them. No-op without the Reloader controller."
+    },
+    "sthingsPortal": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "sthings-portal: the homerun2 UIs behind one OIDC login.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hostname": {
+          "type": "string",
+          "minLength": 1
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "redirects": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "homerun2",
+            "machinery"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "sessionTTL": {
+          "type": "string",
+          "minLength": 1
+        },
+        "oidc": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "issuer": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "scopes": {
+              "type": "string"
+            },
+            "groupsClaim": {
+              "type": "string"
+            },
+            "allowedGroups": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "caConfigMap": {
+              "type": "string"
+            },
+            "caKey": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "clusterSecretStoreName": {
+              "type": "string"
+            },
+            "oidcClientVaultSecretName": {
+              "type": "string"
+            },
+            "clientIdProperty": {
+              "type": "string",
+              "minLength": 1
+            },
+            "clientSecretProperty": {
+              "type": "string",
+              "minLength": 1
+            },
+            "usersVaultSecretName": {
+              "type": "string"
+            },
+            "usersProperty": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "enabled": {
+            "const": true
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "then": {
+        "properties": {
+          "oidc": {
+            "required": [
+              "issuer"
+            ],
+            "properties": {
+              "issuer": {
+                "minLength": 1
+              }
+            }
+          },
+          "secrets": {
+            "required": [
+              "oidcClientVaultSecretName"
+            ],
+            "properties": {
+              "oidcClientVaultSecretName": {
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
