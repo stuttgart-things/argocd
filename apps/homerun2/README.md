@@ -35,6 +35,7 @@ apps/homerun2/
 │       ├── schedule-pitcher-profile.yaml      Application "...-schedule-pitcher-profile" (sync-wave -10, its profile ConfigMap + secret-check Roles)
 │       ├── sound-catcher.yaml                 Application "...-sound-catcher"      (sync-wave 0, browser player page, route from its base)
 │       ├── portal.yaml                        Application "...-portal"             (sync-wave 5, one frontend for the UIs, route from its base)
+│       ├── sthings-portal.yaml                Application "...-sthings-portal"     (sync-wave 5, the UIs behind one OIDC login, route from its base)
 │       ├── httproute.yaml                     Application "...-httproute"          (sync-wave 10, builds routes from enabled components)
 │       └── smoke-test.yaml                    Application "...-smoke-test"         (sync-wave 20, opt-in via smokeTest.enabled)
 ├── httproute/                                 multi-HTTPRoute sub-chart (driven by a values list)
@@ -80,6 +81,7 @@ The flux repo ships pre-composed [`profiles/base`](https://github.com/stuttgart-
 | `schedulePitcher` | Central schedule-pitcher: token/cert expiry checks, reminders, findings from agents → omni, web UI + API | yes | own (`schedulePitcherAuthToken`) |
 | `soundCatcher` | Redis Streams consumer → clips and spoken announcements on a browser player page (no speaker in a Pod) | yes | `/play` (`authToken`) |
 | `portal` | One web frontend for the homerun2 UIs: shell with navigation and service status, reverse proxy serving each service under `/<key>/` ([homerun2-portal](https://github.com/stuttgart-things/homerun2-portal)) | yes (whole hostname) | no |
+| `sthingsPortal` | The same, behind one OIDC login (e.g. ZITADEL); the services get `X-Forwarded-User` / `-Groups` ([sthings-portal](https://github.com/stuttgart-things/sthings-portal)) | yes (whole hostname) | OIDC client + generated session key |
 
 ## What gets deployed (per component)
 
@@ -331,6 +333,57 @@ From v0.8.0 the portal also has a kiosk mode for office displays:
 `https://<portal.hostname>/kiosk` shows the services full screen, one after another,
 skipping those that are down (`?services=overview,core,led&seconds=30&pause=60&reset=300`,
 see the portal's README).
+
+## sthings-portal (UIs behind a login)
+
+`sthingsPortal` is the portal with a login: [sthings-portal](https://github.com/stuttgart-things/sthings-portal)
+in `AUTH_MODE=oidc` against an OIDC provider (ZITADEL), from its kustomize OCI
+(`ghcr.io/stuttgart-things/sthings-portal-kustomize`, rendered with `AUTH_MODE=none`; the chart
+patches in what its KCL module renders for `oidc`). Same idea as `portal`: every service it
+fronts runs with `BASE_PATH=/<key>` (`<component>.basePath`; config-viewer v0.3.0+ and
+wled-mock have one now too), and `services` empty lists every enabled component with a basePath.
+Not together with `portal`.
+
+To keep the UIs from being reached around the login, take their own hostnames away with
+`httpRoute.only` -- the components that keep a route (names as in the Application names).
+The others keep their Service; their inline routes are deleted. scout has no BASE_PATH, so with
+`only` set and scout not in it, it has no UI route at all.
+
+```yaml
+        secrets:  { enabled: true, clusterSecretStoreName: my-store, vaultSecretName: my-cluster }
+        httpRoute:
+          only: [omni-pitcher]          # /pitch is an API with its own token
+        coreCatcher:  { basePath: /core }
+        ledCatcher:   { enabled: true, basePath: /led }
+        configViewer: { enabled: true, basePath: /config }
+        sthingsPortal:
+          enabled: true
+          hostname: portal.my-cluster.example.com
+          oidc:
+            issuer: https://zitadel.example.com
+            allowedGroups: [portal-admin, portal-user]
+          secrets:
+            clusterSecretStoreName: my-oidc-store    # empty = secrets.clusterSecretStoreName
+            oidcClientVaultSecretName: my-cluster-portal-oidc
+```
+
+Secrets, all from the secrets sub-Application (so `secrets.enabled` is required):
+
+| Secret | Keys | From |
+|---|---|---|
+| `sthings-portal-oidc` | `oidc-client-id`, `oidc-client-secret` | entry `secrets.oidcClientVaultSecretName`, properties `client_id` / `client_secret` (configurable) |
+| `sthings-portal-session` | `session-key` | ESO `Password` generator, created once (`refreshPolicy: CreatedOnce`); never in Vault |
+| `sthings-portal-users` | `users` | optional emergency access: entry `secrets.usersVaultSecretName`, htpasswd `-nbB` lines |
+
+The client ID is set as env from the Secret, not in the ConfigMap, so no installation's ID
+sits in git. At the provider: a web application with redirect URI
+`https://<hostname>/auth/callback`, post-logout `https://<hostname>/auth/login`, and the
+project roles in the ID token (`AUTH_OIDC_GROUPS_CLAIM` empty reads ZITADEL's
+`urn:zitadel:iam:org:project:roles`). The CA bundle comes from `oidc.caConfigMap`
+(default `cluster-trust-bundle`).
+
+The platform AppSet (`platforms/homerun2`) turns all of this on with the cluster label
+`homerun2-platform/sthings-portal: "true"` -- see its header for the annotations.
 
 ## Sound-catcher
 

@@ -23,7 +23,7 @@ spec:
     kustomize:
       namespace: {{ $ns | quote }}
       patches:
-{{- if .Values.ledCatcher.inlineHttpRoute }}
+{{- if and .Values.ledCatcher.inlineHttpRoute (include "homerun2.ownRoute" (dict "ctx" $ "name" "led-catcher")) }}
         # Option B from stuttgart-things/argocd#116 — kustomize OCI ships the
         # HTTPRoute alongside Service so they land atomically. Patch parentRef
         # + hostname per env; the standalone httproute child Application no
@@ -79,7 +79,7 @@ spec:
     server: {{ .Values.destination.server | quote }}
     {{- end }}
     namespace: {{ $ns | quote }}
-{{- if .Values.ledCatcher.inlineHttpRoute }}
+{{- if and .Values.ledCatcher.inlineHttpRoute (include "homerun2.ownRoute" (dict "ctx" $ "name" "led-catcher")) }}
   {{- include "homerun2.inlineRouteIgnoreDifferences" $name | nindent 2 }}
 {{- end }}
   syncPolicy:

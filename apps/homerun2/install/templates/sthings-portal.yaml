@@ -1,0 +1,173 @@
+{{- if .Values.sthingsPortal.enabled }}
+{{- if .Values.portal.enabled }}
+{{- fail "sthingsPortal and portal both enabled: pick one (sthingsPortal replaces portal)" }}
+{{- end }}
+{{- if not .Values.secrets.enabled }}
+{{- fail "sthingsPortal needs secrets.enabled: its OIDC client and session key come from the secrets sub-Application" }}
+{{- end }}
+{{- $p := .Values.sthingsPortal }}
+{{- if not $p.oidc.issuer }}
+{{- fail "sthingsPortal.oidc.issuer is required" }}
+{{- end }}
+{{- if not $p.secrets.oidcClientVaultSecretName }}
+{{- fail "sthingsPortal.secrets.oidcClientVaultSecretName is required" }}
+{{- end }}
+{{- $appName := include "homerun2.appName" . }}
+{{- $name := "sthings-portal" }}
+{{- $ns := .Values.destination.namespace }}
+{{- $users := $p.secrets.usersVaultSecretName }}
+---
+# sthings-portal: the homerun2 UIs behind one OIDC login. The release's
+# kustomize OCI is rendered with AUTH_MODE=none; the patches below add what
+# the portal's own KCL module renders for oidc: the AUTH_* settings, the
+# Secrets' keys as env and the CA (and users file) as volumes. The Secrets
+# come from the secrets sub-Application (templates/secrets.yaml):
+#   sthings-portal-oidc     oidc-client-id, oidc-client-secret (Vault entry)
+#   sthings-portal-session  session-key (ESO Password generator, created once)
+#   sthings-portal-users    users (optional emergency access, Vault entry)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ printf "%s-sthings-portal" $appName | quote }}
+  namespace: argocd
+  {{- if $.Values.cascadingDelete }}
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  {{- end }}
+  annotations:
+    # After the services it fronts (wave 0): its first status check then
+    # finds them up.
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  project: {{ .Values.project | quote }}
+  source:
+    repoURL: oci://ghcr.io/stuttgart-things/sthings-portal-kustomize
+    targetRevision: {{ $p.version | quote }}
+    path: .
+    kustomize:
+      namespace: {{ $ns | quote }}
+      patches:
+{{- if .Values.httpRoute.enabled }}
+        - target:
+            group: gateway.networking.k8s.io
+            version: v1
+            kind: HTTPRoute
+            name: {{ $name }}
+          patch: |-
+{{ include "homerun2.httpRouteJSONPatch" (dict "gateway" .Values.httpRoute.gateway "hostname" $p.hostname) | indent 12 }}
+{{- else }}
+        - target:
+            kind: HTTPRoute
+            name: {{ $name }}
+          patch: |
+{{ include "homerun2.deletePatch" (dict "apiVersion" "gateway.networking.k8s.io/v1" "kind" "HTTPRoute" "name" $name) | indent 12 }}
+{{- end }}
+        # Settings. The client ID is not here but env from the Secret (env
+        # wins over the ConfigMap's envFrom), so no cluster's ID sits in git.
+        - target:
+            kind: ConfigMap
+            name: {{ printf "%s-config" $name }}
+          patch: |
+            apiVersion: v1
+            kind: ConfigMap
+            metadata:
+              name: {{ printf "%s-config" $name }}
+            data:
+              PORTAL_SERVICES: {{ include "homerun2.portalServices" . | quote }}
+              PORTAL_REDIRECTS: {{ join "," $p.redirects | quote }}
+              PORTAL_THEME: {{ $p.theme | quote }}
+              PORTAL_TITLE: {{ $p.title | quote }}
+              PORTAL_SUBTITLE: {{ $p.subtitle | quote }}
+              AUTH_MODE: oidc
+              AUTH_SESSION_TTL: {{ $p.sessionTTL | quote }}
+              {{- if $users }}
+              AUTH_USERS_FILE: /etc/portal/auth/users
+              {{- end }}
+              AUTH_OIDC_ISSUER: {{ $p.oidc.issuer | quote }}
+              AUTH_OIDC_REDIRECT_URL: {{ printf "https://%s/auth/callback" $p.hostname | quote }}
+              AUTH_OIDC_NAME: {{ $p.oidc.name | quote }}
+              AUTH_OIDC_SCOPES: {{ $p.oidc.scopes | quote }}
+              AUTH_OIDC_GROUPS_CLAIM: {{ $p.oidc.groupsClaim | quote }}
+              AUTH_OIDC_ALLOWED_GROUPS: {{ join "," $p.oidc.allowedGroups | quote }}
+              {{- if $p.oidc.caConfigMap }}
+              AUTH_OIDC_CA_FILE: {{ printf "/etc/portal/oidc-ca/%s" $p.oidc.caKey | quote }}
+              {{- end }}
+        - target:
+            kind: Deployment
+            name: {{ $name }}
+          patch: |
+            apiVersion: apps/v1
+            kind: Deployment
+            metadata:
+              name: {{ $name }}
+              {{- if .Values.reloader }}
+              # The portal reads ConfigMap and Secrets at start only.
+              annotations:
+                reloader.stakater.com/auto: "true"
+              {{- end }}
+            spec:
+              template:
+                spec:
+                  containers:
+                    - name: {{ $name }}
+                      env:
+                        - name: AUTH_SESSION_KEY
+                          valueFrom:
+                            secretKeyRef:
+                              name: sthings-portal-session
+                              key: session-key
+                        - name: AUTH_OIDC_CLIENT_ID
+                          valueFrom:
+                            secretKeyRef:
+                              name: sthings-portal-oidc
+                              key: oidc-client-id
+                        - name: AUTH_OIDC_CLIENT_SECRET
+                          valueFrom:
+                            secretKeyRef:
+                              name: sthings-portal-oidc
+                              key: oidc-client-secret
+                      {{- if or $users $p.oidc.caConfigMap }}
+                      volumeMounts:
+                        {{- if $users }}
+                        - name: auth
+                          mountPath: /etc/portal/auth
+                          readOnly: true
+                        {{- end }}
+                        {{- if $p.oidc.caConfigMap }}
+                        - name: oidc-ca
+                          mountPath: /etc/portal/oidc-ca
+                          readOnly: true
+                        {{- end }}
+                      {{- end }}
+                  {{- if or $users $p.oidc.caConfigMap }}
+                  volumes:
+                    {{- if $users }}
+                    - name: auth
+                      secret:
+                        secretName: sthings-portal-users
+                        items:
+                          - key: users
+                            path: users
+                    {{- end }}
+                    {{- if $p.oidc.caConfigMap }}
+                    - name: oidc-ca
+                      configMap:
+                        name: {{ $p.oidc.caConfigMap | quote }}
+                        items:
+                          - key: {{ $p.oidc.caKey | quote }}
+                            path: {{ $p.oidc.caKey | quote }}
+                    {{- end }}
+                  {{- end }}
+  destination:
+    {{- if .Values.destination.name }}
+    name: {{ .Values.destination.name | quote }}
+    {{- else }}
+    server: {{ .Values.destination.server | quote }}
+    {{- end }}
+    namespace: {{ $ns | quote }}
+{{- if .Values.httpRoute.enabled }}
+  {{- include "homerun2.inlineRouteIgnoreDifferences" $name | nindent 2 }}
+{{- end }}
+  syncPolicy:
+    {{- toYaml .Values.syncPolicy | nindent 4 }}
+{{- end }}

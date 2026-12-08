@@ -273,11 +273,13 @@ The portal forwards /<key>/... unchanged, so key and basePath must agree —
 deriving one from the other keeps them from drifting apart.
 */}}
 {{- define "homerun2.portalServices" -}}
-{{- if .Values.portal.services }}
-{{- join "," .Values.portal.services }}
+{{- $explicit := .Values.portal.services }}
+{{- if .Values.sthingsPortal.enabled }}{{- $explicit = .Values.sthingsPortal.services }}{{- end }}
+{{- if $explicit }}
+{{- join "," $explicit }}
 {{- else }}
 {{- $services := list }}
-{{- range $c := list (list "ledCatcher" "led-catcher") (list "coreCatcher" "core-catcher") (list "lightCatcher" "light-catcher") (list "demoPitcher" "demo-pitcher") }}
+{{- range $c := list (list "ledCatcher" "led-catcher") (list "coreCatcher" "core-catcher") (list "lightCatcher" "light-catcher") (list "wledMock" "wled-mock") (list "demoPitcher" "demo-pitcher") (list "configViewer" "config-viewer") }}
   {{- $v := index $.Values (index $c 0) }}
   {{- if and $v.enabled $v.basePath }}
     {{- $services = append $services (printf "%s=http://homerun2-%s" (trimPrefix "/" $v.basePath) (index $c 1)) }}
@@ -344,4 +346,37 @@ Usage: include "homerun2.k8sPitcherPreset" . | fromYaml
 {{- $rules = append $rules (dict "apiGroups" (list "") "resources" (list "secrets") "resourceNames" (list $k.central.tokenSecret.name) "verbs" (list "get")) -}}
 {{- dict "profile" (toYaml $profile) "rules" $rules | toYaml -}}
 {{- end -}}
+{{- end -}}
+
+{{/*
+homerun2.ownRoute -- "true" when a component keeps its own HTTPRoute (its own
+hostname), empty otherwise. `httpRoute.only` empty (the default): every
+component does, as before. Set, only the components named in it do -- e.g.
+`[omni-pitcher]` when sthings-portal fronts the UIs, so they are reachable
+through the portal's login only and nothing bypasses it. A component without
+its own route keeps its Service; inline routes from the kustomize bases are
+deleted like with inlineHttpRoute off.
+Usage: include "homerun2.ownRoute" (dict "ctx" $ "name" "core-catcher")
+*/}}
+{{- define "homerun2.ownRoute" -}}
+{{- $only := .ctx.Values.httpRoute.only | default list -}}
+{{- if or (eq (len $only) 0) (has .name $only) -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+homerun2.envPatch -- a Deployment patch that sets env entries on the
+component's container (strategic merge, merged by name). For components
+without Redis, where redisAddrPatch does not apply.
+Usage: include "homerun2.envPatch" (dict "name" "homerun2-config-viewer" "env" (list (dict "name" "BASE_PATH" "value" "/config")))
+*/}}
+{{- define "homerun2.envPatch" -}}
+{{- $patch := dict
+      "apiVersion" "apps/v1"
+      "kind" "Deployment"
+      "metadata" (dict "name" .name)
+      "spec" (dict "template" (dict "spec" (dict "containers" (list
+        (dict "name" .name "env" .env)
+      ))))
+-}}
+{{ toYaml $patch }}
 {{- end -}}

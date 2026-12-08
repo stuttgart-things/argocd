@@ -38,7 +38,7 @@ spec:
             name: {{ $ns }}
           patch: |
 {{ include "homerun2.deletePatch" (dict "apiVersion" "v1" "kind" "Namespace" "name" $ns) | indent 12 }}
-{{- if .Values.scout.inlineHttpRoute }}
+{{- if and .Values.scout.inlineHttpRoute (include "homerun2.ownRoute" (dict "ctx" $ "name" "scout")) }}
         # Option B from stuttgart-things/argocd#116 — kustomize OCI ships the
         # HTTPRoute alongside Service so they land atomically. Patch parentRef
         # + hostname per env; the standalone httproute child Application no
@@ -131,7 +131,7 @@ spec:
     server: {{ .Values.destination.server | quote }}
     {{- end }}
     namespace: {{ $ns | quote }}
-{{- if .Values.scout.inlineHttpRoute }}
+{{- if and .Values.scout.inlineHttpRoute (include "homerun2.ownRoute" (dict "ctx" $ "name" "scout")) }}
   {{- include "homerun2.inlineRouteIgnoreDifferences" $name | nindent 2 }}
 {{- end }}
   syncPolicy:
