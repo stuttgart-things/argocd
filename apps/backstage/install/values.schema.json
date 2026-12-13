@@ -108,8 +108,6 @@
         "backendBaseURL":            { "type": "string" },
         "corsOrigin":                { "type": "string" },
         "authEnvironment":           { "type": "string" },
-        "claimMachineryAPIURL":      { "type": "string" },
-        "claimMachineryRegistryURL": { "type": "string" },
         "github": {
           "type": "object",
           "additionalProperties": false,

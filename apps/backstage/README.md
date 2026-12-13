@@ -31,15 +31,15 @@ Argo CD source on `oci://ghcr.io/backstage/charts` at `chart: backstage`, `targe
 - `ingress.enabled: false` — Gateway API HTTPRoute is the path here
 - `postgresql.{enabled,auth.{username,password},architecture}` — bundled PostgreSQL StatefulSet (set `postgresql.password` via Argo Vault Plugin / SOPS overlay or override per-cluster)
 - `backstage.replicas` + `backstage.image.{registry,repository,tag}` — pod count + image
-- `backstage.extraEnvVars` — 13 env vars all sourced via `secretKeyRef` from `.Values.secretName` (default `backstage-secrets`): `APP_TITLE`, `ORGANIZATION_NAME`, `APP_BASE_URL`, `BACKEND_BASE_URL`, `CORS_ORIGIN`, `CLAIM_MACHINERY_API_URL`, `CLAIM_MACHINERY_REGISTRY_URL`, `AUTH_ENVIRONMENT`, `GITHUB_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `BACKEND_SECRET`, `EXTERNAL_ACCESS_TOKEN`
+- `backstage.extraEnvVars` — 11 env vars all sourced via `secretKeyRef` from `.Values.secretName` (default `backstage-secrets`): `APP_TITLE`, `ORGANIZATION_NAME`, `APP_BASE_URL`, `BACKEND_BASE_URL`, `CORS_ORIGIN`, `AUTH_ENVIRONMENT`, `GITHUB_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `BACKEND_SECRET`, `EXTERNAL_ACCESS_TOKEN`
 - `backstage.extraAppConfig` — two `configMapRef`s pulling `.Values.appConfig.extraConfigMap` (`backstage-app-config`, owned by the config sub-App) and `.Values.appConfig.catalogConfigMap` (`backstage-catalog-config`, **must be provisioned out-of-band** — per-cluster catalog locations)
 - `.Values.extraValues` — deep-merged on top as an escape hatch (use this for the `NODE_EXTRA_CA_CERTS` + trust-bundle pattern documented in the flux README)
 
 ### `backstage-config` Application (opt-in, `config.enabled: true`, sync-wave -10)
-Provisions the `backstage-app-config` ConfigMap with the long `app-config.extra.yaml` (GitHub integration, auth providers, proxy endpoints to claim-machinery, catalog rules, kubernetes plugin config). All `${VAR}` placeholders are resolved at runtime by Backstage from the env vars injected by the `extraEnvVars` block above.
+Provisions the `backstage-app-config` ConfigMap with the long `app-config.extra.yaml` (GitHub integration, auth providers, catalog rules, kubernetes plugin config). All `${VAR}` placeholders are resolved at runtime by Backstage from the env vars injected by the `extraEnvVars` block above.
 
 ### `backstage-secrets` Application (opt-in, `secretsApp.enabled: true`, sync-wave -10)
-Inlines the `backstage-secrets` Secret with all 13 env-var values + GitHub OAuth credentials + backend signing key. **Inlining literal secrets in git is dev-only.** For real deployments, leave `secretsApp.enabled: false` and provision the Secret out-of-band via:
+Inlines the `backstage-secrets` Secret with all 11 env-var values + GitHub OAuth credentials + backend signing key. **Inlining literal secrets in git is dev-only.** For real deployments, leave `secretsApp.enabled: false` and provision the Secret out-of-band via:
 
 - ArgoCD Vault Plugin
 - ExternalSecrets Operator
@@ -220,4 +220,3 @@ Inject Client ID + Client Secret via `secretsApp.github.{clientId,clientSecret}`
 - Flux equivalent: [`stuttgart-things/flux` — `apps/backstage`](https://github.com/stuttgart-things/flux/tree/main/apps/backstage)
 - Upstream chart: <https://github.com/backstage/charts/tree/main/charts/backstage>
 - Trust bundle producer: [`infra/trust-manager`](../../infra/trust-manager/)
-- API consumed by Backstage proxy: [`apps/claim-machinery-api`](../claim-machinery-api/)
