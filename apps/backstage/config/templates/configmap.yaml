@@ -39,24 +39,6 @@ data:
       github:
         - host: github.com
           token: ${GITHUB_TOKEN}
-    proxy:
-      endpoints:
-        '/claim-machinery':
-          target: ${CLAIM_MACHINERY_API_URL:-https://claim-api.example.com}
-          changeOrigin: true
-          secure: false
-          pathRewrite:
-            '^/api/proxy/claim-machinery': ''
-          allowedHeaders: ['*']
-          credentials: 'dangerously-allow-unauthenticated'
-        '/machinery-registry':
-          target: ${CLAIM_MACHINERY_REGISTRY_URL:-https://claim-api.example.com}
-          changeOrigin: true
-          secure: false
-          pathRewrite:
-            '^/api/proxy/machinery-registry': ''
-          allowedHeaders: ['*']
-          credentials: 'dangerously-allow-unauthenticated'
     techdocs:
       builder: 'local'
       generator:
@@ -96,8 +78,6 @@ data:
                   dangerouslyAllowSignInWithoutUserInCatalog: true
         {{- end }}
     scaffolder: {}
-    claimMachinery:
-      apiUrl: ${CLAIM_MACHINERY_API_URL:-https://claim-api.example.com}
     catalog:
       import:
         entityFilename: catalog-info.yaml
