@@ -57,7 +57,12 @@ spec:
               - name: '{{ default "nfs-csi" (index .metadata.annotations "storage-platform.stuttgart-things.com/nfs-name") }}'
                 server: '{{ index .metadata.annotations "storage-platform.stuttgart-things.com/nfs-server" }}'
                 share: '{{ index .metadata.annotations "storage-platform.stuttgart-things.com/nfs-share" }}'
-                subDir: '{{ default .name (index .metadata.annotations "storage-platform.stuttgart-things.com/nfs-subdir") }}'
+                # One directory PER PV below the cluster's directory. A fixed subDir
+                # (it used to default to the cluster name) gives every PVC of the
+                # cluster the SAME directory: a new PVC showed another PVC's data,
+                # and deleting any PVC (onDelete delete) removes the data of all.
+                # ${pv.metadata.name} is filled in by csi-driver-nfs per volume.
+                subDir: '{{ default (printf "%s/${pv.metadata.name}" .name) (index .metadata.annotations "storage-platform.stuttgart-things.com/nfs-subdir") }}'
                 mountPermissions: '{{ default "0" (index .metadata.annotations "storage-platform.stuttgart-things.com/nfs-mount-permissions") }}'
                 mountOptions:
                   - 'nfsvers={{ default "4.1" (index .metadata.annotations "storage-platform.stuttgart-things.com/nfs-version") }}'
