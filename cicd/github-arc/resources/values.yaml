@@ -22,7 +22,7 @@ configurations:
     version: v0.1.0
   runnerSet:
     # renovate: datasource=docker depName=ghcr.io/stuttgart-things/crossplane-configurations/github-runner-set
-    version: v0.1.0
+    version: v0.2.0
 
 # ARC chart version for the controller AND every runner set: ARC releases both
 # charts together and supports only matching pairs. Helm installs the ARC CRDs
