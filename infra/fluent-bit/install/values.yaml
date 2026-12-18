@@ -17,7 +17,7 @@ destination:
 # version stuttgart-things/flux runs in infra/fluent-bit (FLUENT_BIT_VERSION),
 # so the Flux and the Argo CD fleet ship logs with one fluent-bit.
 # renovate: datasource=helm depName=fluent-bit registryUrl=https://fluent.github.io/helm-charts
-chartVersion: 0.58.3
+chartVersion: 0.59.0
 
 # REQUIRED. Value of the `cluster` label on every stream. The Grafana dashboards
 # on platform filter on it; keep it the Argo CD cluster name.
