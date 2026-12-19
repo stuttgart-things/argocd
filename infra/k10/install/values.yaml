@@ -16,7 +16,7 @@ destination:
 
 # Upstream Kasten K10 chart version (https://charts.kasten.io).
 # renovate: datasource=helm depName=k10 registryUrl=https://charts.kasten.io
-chartVersion: 9.0.12
+chartVersion: 9.0.13
 
 # Shown in the dashboard and used in multi-cluster setups.
 clusterName: ""
