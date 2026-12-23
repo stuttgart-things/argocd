@@ -20,7 +20,7 @@ cascadingDelete: false
 # Official chart (helm.goharbor.io), not the Bitnami one in apps/harbor: the
 # Bitnami images are frozen under docker.io/bitnamilegacy and get no updates.
 # renovate: datasource=helm depName=harbor registryUrl=https://helm.goharbor.io
-chartVersion: 1.19.5
+chartVersion: 1.20.0
 
 # Public hostname, e.g. harbor.<cluster>.<zone>. Empty renders nothing.
 hostname: ""
