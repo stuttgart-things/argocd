@@ -146,6 +146,7 @@ spec:
 | `ca.name` | `cluster-ca` | Name of both the CA Certificate and the CA ClusterIssuer |
 | `ca.namespace` | `cert-manager` | Namespace for the CA Certificate (ClusterIssuer is cluster-scoped) |
 | `ca.secretName` | `cluster-ca-secret` | Secret that stores the CA key/cert; referenced by the CA ClusterIssuer |
+| `ca.duration` | `87600h` | Lifetime of the CA (10 years). Its key is kept on renewal, so issued certificates stay valid |
 | `ca.issuerRef.name` / `kind` | `selfsigned` / `ClusterIssuer` | Issuer that signs the CA Certificate |
 | `wildcard.enabled` | `false` | Render an additional wildcard Certificate issued by the CA |
 | `wildcard.name` / `namespace` / `secretName` | `wildcard-tls` / `default` / `wildcard-tls` | Wildcard Certificate identity |

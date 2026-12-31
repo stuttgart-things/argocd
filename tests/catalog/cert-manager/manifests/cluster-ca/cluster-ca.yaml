@@ -8,6 +8,9 @@ spec:
   isCA: true
   commonName: cluster-ca
   secretName: cluster-ca-secret
+  duration: 87600h
+  privateKey:
+    rotationPolicy: Never
   issuerRef:
     name: selfsigned
     kind: ClusterIssuer
