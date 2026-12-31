@@ -293,8 +293,8 @@ stringData:
 
 ```bash
 export AGE_PUBLIC_KEY="age1..."
-dagger call -m github.com/stuttgart-things/dagger/sops encrypt \
-  --age-key="env:AGE_PUBLIC_KEY" \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 encrypt \
+  --age-key="env://AGE_PUBLIC_KEY" \
   --plaintext-file="./repo-my-org.yaml" \
   --file-extension="yaml" \
   export --path="./repo-my-org.enc.yaml"
