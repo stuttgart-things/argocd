@@ -8,6 +8,12 @@ spec:
   isCA: true
   commonName: {{ .Values.ca.name | quote }}
   secretName: {{ .Values.ca.secretName | quote }}
+  # Long-lived with a fixed key. cert-manager's defaults (90 days, new key on
+  # every renewal) would leave issued certificates unverifiable against the
+  # trust bundle until they are reissued themselves.
+  duration: {{ .Values.ca.duration | quote }}
+  privateKey:
+    rotationPolicy: Never
   issuerRef:
     name: {{ .Values.ca.issuerRef.name | quote }}
     kind: {{ .Values.ca.issuerRef.kind | quote }}

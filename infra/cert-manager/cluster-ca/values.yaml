@@ -6,6 +6,9 @@ ca:
   name: cluster-ca
   namespace: cert-manager
   secretName: cluster-ca-secret
+  # Long-lived: clients trust this CA through a bundle. The key stays the same
+  # on renewal, so certificates it already issued remain valid.
+  duration: 87600h     # 10 years
   # ClusterIssuer used to sign the CA certificate. Matches the `selfsigned/`
   # chart's default `name` value; override if you renamed it.
   issuerRef:
