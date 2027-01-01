@@ -1,0 +1,77 @@
+---
+# pgAdmin for the databases ordered as PostgresDB
+# (crossplane-configurations#632), one per cluster with a shared Postgres.
+#
+# The child is a plain chart straight on the target cluster, so its name needs
+# no second Application.
+#
+# Before the label, the cluster needs:
+#   1. the shared CloudNativePG cluster with a server certificate from a CA in
+#      the trust bundle (PostgresCluster, serverCertificate);
+#   2. an OIDC client with redirect https://pgadmin.<fqdn>/oauth2/authorize,
+#      client_id and client_secret in the store below;
+#   3. the annotations pgadmin-oidc-issuer and, with ZITADEL,
+#      pgadmin-oidc-scopes with the :aud scope of the project that holds the
+#      team roles. Without it users do not see their teams' databases.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: pgadmin-storage
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            storage-platform: "true"
+            # Both opt-in.
+            storage-platform/cloudnative-pg: "true"
+            storage-platform/pgadmin: "true"
+  template:
+    metadata:
+      name: 'pgadmin-{{ .name }}'
+      annotations:
+        argocd.argoproj.io/sync-wave: "5"
+    spec:
+      project: '{{ .name }}'
+      destination:
+        name: '{{ .name }}'
+        namespace: pgadmin
+      source:
+        repoURL: https://github.com/stuttgart-things/argocd.git
+        # renovate: datasource=github-tags depName=stuttgart-things/argocd
+        targetRevision: v0.138.0
+        path: apps/pgadmin/install
+        helm:
+          releaseName: pgadmin
+          valuesObject:
+            hostname: 'pgadmin.{{ trimPrefix "*." (default "set-fqdn.invalid" (index (default (dict) .metadata.annotations) "clusterbook.stuttgart-things.com/fqdn")) }}'
+            gateway:
+              name: '{{ .name }}-gateway'
+              namespace: default
+            oidc:
+              # .invalid: no login, and the failed lookup names the missing annotation.
+              issuer: '{{ default "https://set-pgadmin-oidc-issuer.invalid" (index (default (dict) .metadata.annotations) "storage-platform.stuttgart-things.com/pgadmin-oidc-issuer") }}'
+              scopes: '{{ default "openid profile email" (index (default (dict) .metadata.annotations) "storage-platform.stuttgart-things.com/pgadmin-oidc-scopes") }}'
+              secretStore:
+                kind: ClusterSecretStore
+                name: '{{ default "vault-cicd" (index (default (dict) .metadata.annotations) "storage-platform.stuttgart-things.com/pgadmin-oidc-secret-store") }}'
+              remoteKey: '{{ default (printf "%s-pgadmin-oidc" .name) (index (default (dict) .metadata.annotations) "storage-platform.stuttgart-things.com/pgadmin-oidc-secret-key") }}'
+            storage:
+              storageClass: '{{ default "" (index (default (dict) .metadata.annotations) "storage-platform.stuttgart-things.com/pgadmin-storage-class") }}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
