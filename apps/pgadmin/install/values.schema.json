@@ -5,6 +5,10 @@
   "additionalProperties": false,
   "required": ["image", "hostname", "gateway", "postgres", "oidc", "trustBundle", "storage", "idleTimeoutMinutes", "syncIntervalSeconds", "networkPolicy"],
   "properties": {
+    "destination": {
+      "type": "object",
+      "description": "Not used: the chart is deployed straight to the target cluster. The catalog check passes it to every chart."
+    },
     "global": { "type": "object" },
     "image": {
       "type": "object",
