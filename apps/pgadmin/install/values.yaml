@@ -1,0 +1,62 @@
+---
+image:
+  repository: docker.io/dpage/pgadmin4
+  # At least 9.20: before, a role cannot come from an OIDC claim.
+  # renovate: datasource=docker depName=dpage/pgadmin4
+  tag: "9.20"
+
+hostname: pgadmin.example.com
+gateway:
+  name: cilium-gateway
+  namespace: default
+
+# The shared CloudNativePG cluster whose databases are listed.
+postgres:
+  cluster: shared
+  namespace: postgres-shared
+
+oidc:
+  # No trailing slash.
+  issuer: https://zitadel.example.com
+  displayName: ZITADEL
+  # Space separated. ZITADEL shows a user's teams only if the :aud scope of the
+  # project with the team roles is asked for.
+  scopes: openid profile email
+  usernameClaim: preferred_username
+  # List claim with the user's roles. Without one of the two: no login.
+  rolesClaim: pgadmin_roles
+  userRole: pgadmin-user
+  adminRole: pgadmin-admin
+  # List claim with the owners whose databases the user sees, as in `owner` of
+  # a PostgresDB.
+  ownersClaim: pgadmin_owners
+  # Entry with client_id and client_secret.
+  secretStore:
+    kind: ClusterSecretStore
+    name: vault-cicd
+  remoteKey: pgadmin-oidc
+
+# CA bundle for the issuer and for Postgres (sslmode=verify-full).
+trustBundle:
+  configMap: cluster-trust-bundle
+  key: trust-bundle.pem
+
+# Settings and saved queries of the users, no passwords.
+storage:
+  size: 1Gi
+  # Empty: default of the cluster.
+  storageClass: ""
+
+idleTimeoutMinutes: 30
+syncIntervalSeconds: 60
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 300Mi
+  limits:
+    memory: 768Mi
+
+# The gateway in, Postgres, DNS and the issuer out. Needs Cilium.
+networkPolicy:
+  enabled: true

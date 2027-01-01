@@ -1,0 +1,195 @@
+{{- define "pgadmin.env" }}
+- name: PGADMIN_DEFAULT_EMAIL
+  value: servers@pgadmin.local
+- name: PGADMIN_CONFIG_ALLOW_SPECIAL_EMAIL_DOMAINS
+  value: "['local']"
+- name: OIDC_CLIENT_ID
+  valueFrom: {secretKeyRef: {name: pgadmin-oidc, key: client_id}}
+- name: OIDC_CLIENT_SECRET
+  valueFrom: {secretKeyRef: {name: pgadmin-oidc, key: client_secret}}
+- name: OIDC_DISPLAY_NAME
+  value: {{ .Values.oidc.displayName | quote }}
+- name: OIDC_ISSUER
+  value: {{ .Values.oidc.issuer | quote }}
+- name: OIDC_SCOPES
+  value: {{ .Values.oidc.scopes | quote }}
+- name: OIDC_USERNAME_CLAIM
+  value: {{ .Values.oidc.usernameClaim | quote }}
+- name: OIDC_ROLES_CLAIM
+  value: {{ .Values.oidc.rolesClaim | quote }}
+- name: OIDC_USER_ROLE
+  value: {{ .Values.oidc.userRole | quote }}
+- name: OIDC_ADMIN_ROLE
+  value: {{ .Values.oidc.adminRole | quote }}
+- name: OIDC_OWNERS_CLAIM
+  value: {{ .Values.oidc.ownersClaim | quote }}
+- name: IDLE_TIMEOUT_MINUTES
+  value: {{ .Values.idleTimeoutMinutes | quote }}
+- name: REQUESTS_CA_BUNDLE
+  value: /etc/trust/{{ .Values.trustBundle.key }}
+- name: PGSSLROOTCERT
+  value: /etc/trust/{{ .Values.trustBundle.key }}
+{{- end }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pgadmin
+  namespace: {{ .Release.Namespace }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.storage.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.storage.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgadmin
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: pgadmin
+  annotations:
+    # A rotated client secret.
+    reloader.stakater.com/auto: "true"
+spec:
+  # SQLite on one volume.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pgadmin
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pgadmin
+      annotations:
+        checksum/config: {{ printf "%s%s" (.Files.Get "files/config_system.py") (.Files.Get "files/sync_servers.py") | sha256sum }}
+    spec:
+      serviceAccountName: pgadmin
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 5050
+        runAsGroup: 5050
+        fsGroup: 5050
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pgadmin
+          image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          # The first account only owns the shared entries. Local login is off,
+          # so its password is random and never used.
+          command: [/bin/sh, -c]
+          args:
+            - |
+              export PGADMIN_DEFAULT_PASSWORD="$(/venv/bin/python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+              exec /entrypoint.sh
+          env:
+            {{- include "pgadmin.env" . | nindent 12 }}
+            - name: PGADMIN_LISTEN_PORT
+              value: "8080"
+            - name: PGADMIN_DISABLE_POSTFIX
+              value: "true"
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet: {path: /misc/ping, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: {path: /misc/ping, port: http}
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /misc/ping, port: http}
+            periodSeconds: 30
+            timeoutSeconds: 5
+          securityContext: &sec
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts: &mounts
+            - {name: data, mountPath: /var/lib/pgadmin}
+            - {name: config, mountPath: /etc/pgadmin/config_system.py, subPath: config_system.py, readOnly: true}
+            - {name: trust, mountPath: /etc/trust, readOnly: true}
+        # Only this container has a Kubernetes token.
+        - name: sync-servers
+          image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          command: [/venv/bin/python3, /etc/sync/sync_servers.py]
+          env:
+            {{- include "pgadmin.env" . | nindent 12 }}
+            - name: POSTGRES_CLUSTER
+              value: {{ .Values.postgres.cluster | quote }}
+            - name: POSTGRES_NAMESPACE
+              value: {{ .Values.postgres.namespace | quote }}
+            - name: SYNC_INTERVAL_SECONDS
+              value: {{ .Values.syncIntervalSeconds | quote }}
+          securityContext: *sec
+          resources:
+            requests:
+              cpu: 10m
+              memory: 200Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/pgadmin}
+            - {name: config, mountPath: /etc/pgadmin/config_system.py, subPath: config_system.py, readOnly: true}
+            - {name: config, mountPath: /etc/sync, readOnly: true}
+            - {name: trust, mountPath: /etc/trust, readOnly: true}
+            - {name: kube, mountPath: /var/run/secrets/sync, readOnly: true}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pgadmin
+        - name: config
+          configMap:
+            name: pgadmin-config
+        - name: trust
+          configMap:
+            name: {{ .Values.trustBundle.configMap }}
+        - name: kube
+          projected:
+            sources:
+              - serviceAccountToken: {path: token, expirationSeconds: 3600}
+              - configMap: {name: kube-root-ca.crt, items: [{key: ca.crt, path: ca.crt}]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgadmin
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    app.kubernetes.io/name: pgadmin
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: pgadmin
+  namespace: {{ .Release.Namespace }}
+spec:
+  parentRefs:
+    - name: {{ .Values.gateway.name }}
+      namespace: {{ .Values.gateway.namespace }}
+  hostnames:
+    - {{ .Values.hostname | quote }}
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      backendRefs:
+        - name: pgadmin
+          port: 80
