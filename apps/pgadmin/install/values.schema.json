@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "pgadmin chart",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["image", "hostname", "gateway", "postgres", "oidc", "trustBundle", "storage", "idleTimeoutMinutes", "syncIntervalSeconds", "networkPolicy"],
+  "properties": {
+    "global": { "type": "object" },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "tag"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 }
+      }
+    },
+    "hostname": { "type": "string", "minLength": 1 },
+    "gateway": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "namespace"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "namespace": { "type": "string", "minLength": 1 }
+      }
+    },
+    "postgres": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cluster", "namespace"],
+      "properties": {
+        "cluster": { "type": "string", "minLength": 1 },
+        "namespace": { "type": "string", "minLength": 1 }
+      }
+    },
+    "oidc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issuer", "displayName", "scopes", "usernameClaim", "rolesClaim", "userRole", "adminRole", "ownersClaim", "secretStore", "remoteKey"],
+      "properties": {
+        "issuer": { "type": "string", "pattern": "^https://[^\\s]*[^/\\s]$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "scopes": { "type": "string", "pattern": "(^| )openid( |$)" },
+        "usernameClaim": { "type": "string", "minLength": 1 },
+        "rolesClaim": { "type": "string", "minLength": 1 },
+        "userRole": { "type": "string", "minLength": 1 },
+        "adminRole": { "type": "string", "minLength": 1 },
+        "ownersClaim": { "type": "string", "minLength": 1 },
+        "secretStore": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "name"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["ClusterSecretStore", "SecretStore"] },
+            "name": { "type": "string", "minLength": 1 }
+          }
+        },
+        "remoteKey": { "type": "string", "minLength": 1 }
+      }
+    },
+    "trustBundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["configMap", "key"],
+      "properties": {
+        "configMap": { "type": "string", "minLength": 1 },
+        "key": { "type": "string", "minLength": 1 }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size"],
+      "properties": {
+        "size": { "type": "string", "minLength": 1 },
+        "storageClass": { "type": "string" }
+      }
+    },
+    "idleTimeoutMinutes": { "type": "integer", "minimum": 5 },
+    "syncIntervalSeconds": { "type": "integer", "minimum": 10 },
+    "resources": { "type": "object" },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": { "enabled": { "type": "boolean" } }
+    }
+  }
+}

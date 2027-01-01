@@ -1,0 +1,47 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $issuer := (urlParse .Values.oidc.issuer).host | splitList ":" | first }}
+---
+# Users can add servers of their own. This policy keeps pgAdmin from reaching
+# anything but the shared Postgres.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pgadmin
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: pgadmin
+  ingress:
+    - fromEntities: [ingress]
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
+    # kubelet probes
+    - fromEntities: [host]
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports: [{port: "53", protocol: ANY}]
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: {{ .Values.postgres.namespace }}
+            k8s:cnpg.io/cluster: {{ .Values.postgres.cluster }}
+      toPorts:
+        - ports: [{port: "5432", protocol: TCP}]
+    - toFQDNs:
+        - matchName: {{ $issuer | quote }}
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    # sync-servers
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}, {port: "443", protocol: TCP}]
+{{- end }}
