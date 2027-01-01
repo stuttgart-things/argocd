@@ -159,6 +159,8 @@ spec:
     storage-platform/velero: 'false'            # → appset-velero [ann: velero-s3-url]
     # Backstage RAG-AI Postgres (CNPG + pgvector) -- opt-IN, REQUIRES storage-platform/cloudnative-pg: 'true'.
     storage-platform/backstage-rag-postgres: 'false'  # → appset-backstage-rag-postgres
+    # pgAdmin for ordered databases -- opt-IN, REQUIRES storage-platform/cloudnative-pg: 'true' and an OIDC client.
+    storage-platform/pgadmin: 'false'           # → appset-pgadmin [ann: pgadmin-oidc-issuer]
 
     # ---- profile: security-platform ----
     security-platform: 'true'           # umbrella
@@ -376,6 +378,13 @@ spec:
     # storage-platform.stuttgart-things.com/backstage-rag-postgres-bucket: backstage-rag-backups
     # storage-platform.stuttgart-things.com/backstage-rag-postgres-ca-configmap: cluster-trust-bundle  # default "" = system CAs
     # storage-platform.stuttgart-things.com/backstage-rag-postgres-velero-enabled: 'false'  # needs storage-platform/velero
+
+    # ---- [user] storage: pgAdmin ----
+    # storage-platform.stuttgart-things.com/pgadmin-oidc-issuer: https://zitadel.<domain>
+    # storage-platform.stuttgart-things.com/pgadmin-oidc-scopes: openid profile email urn:zitadel:iam:org:project:id:<team roles project>:aud
+    # storage-platform.stuttgart-things.com/pgadmin-oidc-secret-store: vault-cicd
+    # storage-platform.stuttgart-things.com/pgadmin-oidc-secret-key: <cluster>-pgadmin-oidc  # client_id, client_secret
+    # storage-platform.stuttgart-things.com/pgadmin-storage-class: openebs-hostpath  # default: the cluster's default class
 
     # ---- [user] storage: Longhorn ----
     # storage-platform.stuttgart-things.com/longhorn-replica-count: '3'   # default 1; '3' on 3-node clusters

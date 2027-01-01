@@ -10,3 +10,4 @@ resources:
   - appset-nfs-csi-install.yaml
   - appset-nfs-csi-storageclasses.yaml
   - appset-backstage-rag-postgres.yaml
+  - appset-pgadmin.yaml
